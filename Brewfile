@@ -20,6 +20,7 @@ brew "switchaudio-osx"
 brew "terminal-notifier"
 brew "tree-sitter-cli"
 brew "utftex"
+brew "yazi"
 brew "zellij"
 brew "zoxide"
 
