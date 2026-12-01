@@ -2,10 +2,10 @@
 .shell "/bin/sh"
 
 # Focus windows.
-alt - left  : "$HOME/.local/bin/omniwmctl" command focus left
-alt - down  : "$HOME/.local/bin/omniwmctl" command focus down
-alt - up    : "$HOME/.local/bin/omniwmctl" command focus up
-alt - right : "$HOME/.local/bin/omniwmctl" command focus right
+# alt - left  : "$HOME/.local/bin/omniwmctl" command focus left
+# alt - down  : "$HOME/.local/bin/omniwmctl" command focus down
+# alt - up    : "$HOME/.local/bin/omniwmctl" command focus up
+# alt - right : "$HOME/.local/bin/omniwmctl" command focus right
 
 # Move windows.
 ctrl + alt - left  : "$HOME/.local/bin/omniwmctl" command move left
