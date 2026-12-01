@@ -1,5 +1,22 @@
 schemaVersion = 5
 
+[appTheming]
+custom = []
+terminalColors = "palette"
+
+[appTheming.ghostty]
+enabled = false
+
+[appTheming.herdr]
+enabled = false
+reloadSavedMachines = true
+
+[appTheming.kitty]
+enabled = false
+
+[appTheming.neovim]
+enabled = false
+
 [appearance]
 mode = "dark"
 tabRailAppIcons = false
@@ -32,6 +49,10 @@ maxItemBytes = 8388608
 maxItems = 200
 maxTotalBytes = 67108864
 
+[commandPalette]
+searchedModes = ["windows", "applications", "commands", "files"]
+unifiedSearch = false
+
 [dwindle]
 defaultSplitRatio = 1.0
 moveToRootStable = true
@@ -41,6 +62,7 @@ splitWidthMultiplier = 1.0
 useGlobalGaps = true
 
 [focus]
+clickFocusWithoutScrolling = false
 crossesMonitorAtEdge = true
 edgeNavigationInterval = 1.5
 followsMouse = false
@@ -68,7 +90,9 @@ defaultLayoutType = "niri"
 hotkeysEnabled = true
 hyperKeyModifiers = "Control+Option+Shift+Command"
 ipcEnabled = true
+pausePalettePasteDuringSecureInput = true
 preventSleepEnabled = false
+slideWorkspaceSwitches = false
 systemHyperTrigger = "None"
 updateChecksEnabled = true
 workspaceAutoBackAndForth = false
@@ -92,6 +116,7 @@ trackpadScrollStyle = "snap"
 windowGestureSensitivity = 1.0
 windowMoveEnabled = false
 windowMoveFingerCount = 4
+windowMoveSensitivity = 2.0
 windowResizeEnabled = false
 windowResizeFingerCount = 4
 workspaceSwipeAxis = "horizontal"
@@ -100,8 +125,8 @@ workspaceSwipeEnabled = false
 workspaceSwipeFingerCount = 4
 
 [hiddenBar]
-enabled = true
-hiddenBundleIDs = ["com.if.Amphetamine", "com.hnc.Discord", "com.cisco.secureclient.gui", "com.openai.codex", "me.mhaeuser.BatteryToolkit", "com.docker.docker", "org.jeffvli.feishin", "com.google.drivefs", "Jellyfin.Server", "org.libreoffice.script", "com.lujjjh.LinearMouse", "dev.moergolayerviz.local", "digital.twisted.noTunes", "com.utmapp.UTM", "org.videolan.vlc", "com.windscribe.client", "us.zoom.xos", "com.obsproject.obs-studio", "com.openai.sky.CUAService", "org.keepassxc.keepassxc", "app.monitorcontrol.MonitorControl", "io.tailscale.ipn.macos", "com.apple.ScriptMonitor"]
+enabled = false
+hiddenBundleIDs = ["com.utmapp.UTM", "org.videolan.vlc", "com.windscribe.client", "io.tailscale.ipn.macos", "com.apple.ScriptMonitor", "us.zoom.xos", "com.if.Amphetamine", "me.mhaeuser.BatteryToolkit", "pro.betterdisplay.BetterDisplay", "com.openai.codex", "com.cisco.secureclient.gui", "com.openai.sky.CUAService", "com.hnc.Discord", "com.docker.docker", "org.jeffvli.feishin", "com.google.drivefs", "Jellyfin.Server", "org.keepassxc.keepassxc", "org.libreoffice.script", "com.lujjjh.LinearMouse", "dev.moergolayerviz.local", "app.monitorcontrol.MonitorControl", "digital.twisted.noTunes", "com.obsproject.obs-studio", "io.github.kalakris.RawTouch", "app.zen-browser.zen"]
 rehideIntervalSeconds = 5.0
 
 [island]
@@ -129,10 +154,18 @@ centerFocusedColumn = "never"
 containerPrimarySpanPresets = [0.35, 0.5, 0.65, 1.0]
 defaultContainerPrimarySpan = 0.5
 edgeGaps = true
+edgePeekPercent = 0.0
+fitToVisibleContainerCount = false
 infiniteLoop = false
+keepExistingWindowWidth = false
+keepSizeOnUnstack = false
+keepSizesOnDisplayMove = false
+keepSizesOnSettingsChange = false
+keepStripEndsOnScreen = false
 moveWindowStacksIntoColumn = true
 overscrollVisibleStripPercent = 5
 resizeStepPercent = 5
+shrinkToFit = false
 singleWindowFit = "fill"
 visibleContainerCount = 2
 
@@ -237,6 +270,7 @@ weather = true
 [statusBar]
 showAppNames = false
 showIcon = true
+showLayout = false
 showWorkspaceName = false
 useWorkspaceId = false
 
@@ -398,6 +432,12 @@ bundleId = "com.apple.iCal"
 id = "69FAF5D3-9D47-4514-A507-DE8B6BD8D051"
 layout = "float"
 titleRegex = "^$"
+
+[[appRules]]
+bundleId = "app.zen-browser.zen"
+id = "B8CC4BA6-E046-4DF1-B0EE-D33E01B22D15"
+layout = "float"
+titleRegex = "(^| — )Little Zen$"
 
 [[hotkeys]]
 binding = "Unassigned"
@@ -1150,6 +1190,14 @@ id = "openShellApp.example"
 [[hotkeys]]
 binding = "Unassigned"
 id = "newShellAppWindow.example"
+
+[[hotkeys]]
+binding = "Option+Command+Z"
+id = "undo"
+
+[[hotkeys]]
+binding = "Option+Shift+Command+Z"
+id = "redo"
 
 [[hotkeys]]
 binding = "Unassigned"
