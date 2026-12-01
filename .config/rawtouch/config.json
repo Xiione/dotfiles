@@ -1,0 +1,27 @@
+{
+  "acceleration" : {
+    "enabled" : true,
+    "exponent" : 0.9,
+    "maxGain" : 16,
+    "minGain" : 1,
+    "referenceFingerSpeed" : 40
+  },
+  "devices" : {
+
+  },
+  "enabled" : true,
+  "momentum" : {
+    "decayTimeConstant" : 0.25,
+    "liftStrengthFloor" : 0.6,
+    "maximumCoastSpeed" : 4600,
+    "minimumFlickSpeed" : 23
+  },
+  "resampling" : {
+    "enabled" : true
+  },
+  "reverseScrolling" : false,
+  "scale" : 1,
+  "updates" : {
+    "checkAutomatically" : true
+  }
+}
