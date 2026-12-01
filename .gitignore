@@ -15,3 +15,5 @@ old/
 /.config/github-copilot
 /.config/omniwm/shell/default
 /.config/omniwm/shell/omniwm.d.luau
+/.config/rawtouch/rawtouch.pid
+/.config/zellij/config.kdl.bak
