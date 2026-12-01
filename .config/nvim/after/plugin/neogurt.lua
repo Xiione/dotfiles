@@ -8,6 +8,7 @@ local map = utils.map
 local neogurt = require("user.lib.neogurt")
 local colors = require("user.cfg.colors")
 local icons = require("user.cfg.icons")
+local zoxide = require("user.lib.zoxide")
 
 local silent = { silent = true }
 local remap = { remap = true }
@@ -87,22 +88,33 @@ local choose_session = function(startup)
 	end
 
 	local items = {}
+	local search_text_by_dir = {}
 	for _, session in ipairs(session_list) do
-		local text
+		local dir = vim.fs.normalize(vim.fn.fnamemodify(session.dir, ":p"))
+		local path_label = vim.fn.fnamemodify(dir, ":~")
+		local label = path_label
 		if session.id ~= nil then
 			local icon = session.id == curr_id and icons.status.current_session or icons.status.available_session
-			text = icon .. " " .. session.name
-		else
-			text = vim.fn.fnamemodify(session.dir, ":~")
+			label = icon .. " " .. session.name
+			if seen[dir] then
+				search_text_by_dir[dir] = (search_text_by_dir[dir] or path_label) .. " " .. session.name
+			end
 		end
-		items[#items + 1] = { session = session, text = text }
+		items[#items + 1] = { session = session, dir = dir, label = label }
+	end
+
+	-- Same-path entries share a match score, so Snacks keeps them in input order.
+	for _, item in ipairs(items) do
+		item.text = search_text_by_dir[item.dir] or item.label
 	end
 
 	local completed = false
 	local picker = Snacks.picker({
 		items = items,
 		title = not startup and "Select a session" or "Welcome back :)",
-		format = "text",
+		format = function(item)
+			return { { item.label } }
+		end,
 		preview = function()
 			return false
 		end,
@@ -123,12 +135,14 @@ local choose_session = function(startup)
 						end
 					else
 						create_session(item.session.dir, startup)
+						zoxide.add(item.session.dir)
 					end
 					return
 				end
 
 				if manual_path ~= "" then
 					create_session(manual_path, startup)
+					zoxide.add(manual_path)
 				end
 			end,
 		},
