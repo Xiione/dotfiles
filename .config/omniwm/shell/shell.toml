@@ -36,6 +36,8 @@ enabled = true
 [profiles.nord.island]
 displays = "notch"
 
+[profiles.nord.widgets]
+
 [profiles.nord.widgets.active-window]
 display = "text_only"
 maxWidth = 220
