@@ -11,7 +11,7 @@ local ignored_names = {
 	"node_modules",
 	".next",
 	"dist",
-	"build",
+	"/build",
 }
 
 local function load_remote_api()
