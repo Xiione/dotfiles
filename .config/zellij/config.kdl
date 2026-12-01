@@ -6,3 +6,6 @@ keybinds {
     unbind "Ctrl b" "Ctrl g" "Ctrl h" "Ctrl n"
     unbind "Ctrl o" "Ctrl p" "Ctrl s" "Ctrl t"
 }
+attention {
+    startup_card "never"
+}
