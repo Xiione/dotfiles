@@ -32,6 +32,7 @@ begin
         if set -q HOMEBREW_PREFIX
             set -a configured_paths \
                 "$HOMEBREW_PREFIX/opt/coreutils/libexec/gnubin" \
+                "$HOMEBREW_PREFIX/opt/make/libexec/gnubin" \
                 "$HOMEBREW_PREFIX/opt/rustup/bin"
         end
 
