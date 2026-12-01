@@ -10,6 +10,7 @@ conform.setup({
 		cmake = { "cmake_format" },
 		cpp = { "clang_format" },
 		css = { "prettierd", "prettier", stop_after_first = true },
+		dts = { "go60_keymap" },
 		html = { "prettierd", "prettier", stop_after_first = true },
 		java = { "google_java_format" },
 		javascript = { "prettierd", "prettier", stop_after_first = true },
@@ -70,6 +71,14 @@ conform.setup({
 			},
 			stdin = true,
 			exit_codes = { 0, 1 },
+		},
+		go60_keymap = {
+			command = "format-go60-keymap",
+			stdin = true,
+			condition = function(_, ctx)
+				local name = vim.fs.basename(ctx.filename)
+				return name == "go60.keymap" or name == "go60.keymap.factory"
+			end,
 		},
 	},
 })

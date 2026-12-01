@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+
+"""Align Go60 key binding and RGB grids from stdin."""
+
+import re
+import sys
+
+# The first left and last right thumb share the innermost main columns,
+# matching the RGB template. The other four thumb columns sit between them.
+MAIN_ROW = (*range(6), *range(10, 16))
+LEFT_THUMB_COLUMNS = (5, 6, 7)
+RIGHT_THUMB_COLUMNS = (8, 9, 10)
+GRID_COLUMNS = (
+    MAIN_ROW,
+    MAIN_ROW,
+    MAIN_ROW,
+    MAIN_ROW,
+    (2, 3, 4, 11, 12, 13),
+    LEFT_THUMB_COLUMNS + RIGHT_THUMB_COLUMNS,
+)
+RGB_PARAM_COUNTS = {
+    "&trans": 0,
+    "&ug": 1,
+    "&ug_nl": 2,
+    "&ug_cl": 2,
+    "&ug_sl": 2,
+    "&ug_b2": 2,
+    "&ug_b4": 2,
+    "&ug_b6": 2,
+    "&ug_b8": 2,
+}
+COMMENT = r"//[^\r\n]*|/\*[\s\S]*?\*/"
+QUOTED = r'"(?:\\.|[^"\\])*"' + r"|'(?:\\.|[^'\\])*'"
+NON_CODE = re.compile(rf"(?P<comment>{COMMENT})|{QUOTED}")
+ROW_TOKEN = re.compile(rf"""{QUOTED}|[()]|[^\s()"'<>;]+|[<>;]""")
+IDENTIFIER = r"[^\W\d]\w*"
+PHANDLE = re.compile(rf"&{IDENTIFIER}")
+RGB_MACRO = re.compile(IDENTIFIER)
+NODE_BOUNDARY = re.compile(r"([\w,.+@-]+)?[ \t]*\{|\}")
+BINDINGS_START = re.compile(r"([ \t]*)bindings[ \t]*=[ \t]*<[ \t]*")
+BINDINGS_END = re.compile(r"[ \t]*>[ \t]*;[ \t]*")
+DIRECTIVE = re.compile(r"[ \t]*#[ \t]*[a-zA-Z_][\w]*(?=[ \t]|$)")
+
+
+def mask_non_code(match):
+    return re.sub(r"[^\r\n]", " ", match[0])
+
+
+def find_grids(lines, structure):
+    """Find multiline bindings on direct children of the keymap or RGB node."""
+    nodes = []
+    start = None
+    continuation = False
+    for index, line in enumerate(structure):
+        if continuation or DIRECTIVE.match(line):
+            continuation = lines[index].rstrip("\r\n").endswith("\\")
+            continue
+
+        if start is not None and BINDINGS_END.fullmatch(line):
+            yield start, index, nodes[-2] == "underglow-layer", indent
+            start = None
+            continue
+
+        for token in NODE_BOUNDARY.finditer(line):
+            start = None
+            if token[0] == "}":
+                if nodes:
+                    nodes.pop()
+            else:
+                nodes.append(token[1])
+
+        opening = BINDINGS_START.fullmatch(line)
+        if opening and len(nodes) >= 2 and nodes[-2] in {"keymap", "underglow-layer"}:
+            start = index
+            indent = opening[1] + "  "
+
+
+def split_row(line, is_rgb):
+    """Separate cells at top level while preserving each binding's spelling."""
+    comment = ""
+    for match in NON_CODE.finditer(line):
+        if match.lastgroup == "comment":
+            if line[match.end() :].strip():
+                return None
+            comment = "  " + match[0]
+            line = line[: match.start()]
+            break
+
+    tokens = []
+    depth = 0
+    for match in ROW_TOKEN.finditer(line):
+        token = match[0]
+        if token == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+            continue
+        if depth == 0:
+            tokens.append(match)
+        if token == "(":
+            depth += 1
+    if depth or not tokens or line[: tokens[0].start()].strip():
+        return None
+
+    starts = []
+    if is_rgb:
+        next_cell = 0
+        for index, token in enumerate(tokens):
+            if index < next_cell:
+                if PHANDLE.fullmatch(token[0]):
+                    return None
+                continue
+            starts.append(token.start())
+            if token[0] in RGB_PARAM_COUNTS:
+                next_cell = index + 1 + RGB_PARAM_COUNTS[token[0]]
+            elif not RGB_MACRO.fullmatch(token[0]):
+                return None
+        if next_cell > len(tokens):
+            return None
+    else:
+        if not PHANDLE.fullmatch(tokens[0][0]):
+            return None
+        starts = [token.start() for token in tokens if PHANDLE.fullmatch(token[0])]
+
+    ends = starts[1:] + [len(line)]
+    return [line[start:end].rstrip() for start, end in zip(starts, ends)], comment
+
+
+def iter_grid_rows(lines, structure, start, end, is_rgb):
+    """Yield rows from complete six-row alternatives separated by CPP directives."""
+    rows = []
+    continuation = False
+    for index in range(start + 1, end + 1):
+        line = lines[index].rstrip("\r\n")
+        code = structure[index]
+        if index == end or continuation or DIRECTIVE.match(code):
+            if [len(row[1]) for row in rows] == list(map(len, GRID_COLUMNS)):
+                yield from zip(GRID_COLUMNS, rows)
+            rows.clear()
+            continuation = line.endswith("\\")
+        elif code.strip():
+            parsed = split_row(line, is_rgb)
+            cells, comment = parsed if parsed is not None else ([], "")
+            rows.append((index, cells, comment))
+
+
+def align_grid(lines, structure, start, end, is_rgb, indent):
+    rows = list(iter_grid_rows(lines, structure, start, end, is_rgb))
+    widths = [0] * (MAIN_ROW[-1] + 1)
+    for columns, (_, cells, _) in rows:
+        for column, cell in zip(columns, cells):
+            widths[column] = max(widths[column], len(cell))
+
+    spacing = 1 if is_rgb else 2
+    last_left_column = LEFT_THUMB_COLUMNS[-1]
+    offsets = [0]
+    for column, width in enumerate(widths):
+        gap = 4 if column == last_left_column else spacing
+        offsets.append(offsets[-1] + width + gap)
+
+    for columns, (index, cells, comment) in rows:
+        line = ""
+        for column, cell in zip(columns, cells):
+            if not is_rgb or column <= last_left_column:
+                cell = cell.rjust(widths[column])
+            line = line.ljust(offsets[column]) + cell
+        ending = lines[index][len(lines[index].rstrip("\r\n")) :]
+        lines[index] = indent + line + comment + ending
+
+
+def format_keymap(source):
+    lines = source.splitlines(keepends=True)
+    structure = NON_CODE.sub(mask_non_code, source).splitlines()
+    for start, end, is_rgb, indent in find_grids(lines, structure):
+        align_grid(lines, structure, start, end, is_rgb, indent)
+    return "".join(lines)
+
+
+if __name__ == "__main__":
+    source = sys.stdin.buffer.read().decode("utf-8")
+    sys.stdout.buffer.write(format_keymap(source).encode("utf-8"))
