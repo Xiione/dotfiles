@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+
+import argparse
+import sys
+import termios
+import tty
+
+
+def parse_number(value):
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError as error:
+            raise argparse.ArgumentTypeError(
+                f"expected a number, got {value!r}"
+            ) from error
+
+
+def read_predicate(current):
+    prompt = f"f({current})? y/n: "
+    is_terminal = sys.stdin.isatty()
+    if is_terminal:
+        descriptor = sys.stdin.fileno()
+        settings = termios.tcgetattr(descriptor)
+
+    try:
+        if is_terminal:
+            tty.setcbreak(descriptor, termios.TCSANOW)
+
+        while True:
+            if is_terminal:
+                print(prompt, end="", flush=True)
+                answer = sys.stdin.read(1)
+                print(answer if answer.isprintable() else "", flush=True)
+                if not answer:
+                    raise EOFError
+            else:
+                answer = input(prompt)
+
+            answer = answer.lower()
+            if answer in ("y", "n"):
+                return answer == "y"
+    finally:
+        if is_terminal:
+            termios.tcsetattr(descriptor, termios.TCSANOW, settings)
+
+
+parser = argparse.ArgumentParser(
+    description="Search on a monotonously increasing predicate"
+)
+parser.add_argument("lowerbound", type=parse_number)
+parser.add_argument("upperbound", type=parse_number, nargs="?")
+
+arguments = sys.argv[1:]
+
+if not any(value in {"-h", "--help", "--"} for value in arguments):
+    arguments.insert(0, "--")
+args = parser.parse_args(arguments)
+inf = isinstance(args.lowerbound, float) or isinstance(args.upperbound, float)
+
+if args.upperbound is not None and args.upperbound < args.lowerbound:
+    parser.error("upperbound must be at least lowerbound")
+
+rounds_expsearch = 0
+rounds_binsearch = 0
+
+r = args.upperbound
+if r is None:
+    r = args.lowerbound
+    rounds_expsearch = 1
+    while not read_predicate(r):
+        r *= 2
+        rounds_expsearch += 1
+l = args.lowerbound - 1
+
+while r - l > 1:
+    m = (l + r) // 2
+    rounds_binsearch += 1
+    if read_predicate(m):
+        r = m
+    else:
+        l = m
+
+print(f"f({l}) = 0, f({r}) = 1")
+suffix = (
+    f" ({rounds_expsearch} upper-bounding, {rounds_binsearch} searching)"
+    if rounds_expsearch
+    else ""
+)
+print(f"Found in {rounds_expsearch + rounds_binsearch} rounds{suffix}")
