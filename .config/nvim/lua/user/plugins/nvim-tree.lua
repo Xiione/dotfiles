@@ -1,6 +1,23 @@
 local utils = require("user.lib.utils")
 local icons = require("user.cfg.icons")
 
+local function send_nodes_to_codex(nodes)
+	if #nodes == 0 then
+		return
+	end
+
+	local location = require("sidekick.cli.context.location")
+	local line = { { " " } }
+	for _, node in ipairs(nodes) do
+		vim.list_extend(line, location.get({ name = node.absolute_path }, { kind = "file" })[1])
+		line[#line + 1] = { " " }
+	end
+
+	require("user.lib.sidebars").open("sidekick", true)
+	require("nvim-tree.api").marks.clear()
+	require("sidekick.cli").send({ name = "codex", text = { line } })
+end
+
 local function open_pdf_in_sioyek()
 	local node = require("nvim-tree.api").tree.get_node_under_cursor()
 	if not node or node.type ~= "file" or node.extension:lower() ~= "pdf" then
@@ -159,6 +176,13 @@ return {
 			vim.keymap.set("n", "<", api.node.navigate.sibling.prev, opts("Previous Sibling"))
 			vim.keymap.set("n", ".", api.node.run.cmd, opts("Run Command"))
 			vim.keymap.set("n", "-", api.tree.change_root_to_parent, opts("Up"))
+			vim.keymap.set("n", "<leader>ac", function()
+				send_nodes_to_codex({ api.tree.get_node_under_cursor() })
+			end, opts("Send Node to Codex"))
+			vim.keymap.set({ "n", "x" }, "<leader>at", function()
+				local nodes = api.marks.list()
+				send_nodes_to_codex(#nodes > 0 and nodes or { api.tree.get_node_under_cursor() })
+			end, opts("Send Bookmarks or Current Node to Codex"))
 			vim.keymap.set("n", "a", api.fs.create, opts("Create"))
 			vim.keymap.set("n", "bmv", api.marks.bulk.move, opts("Move Bookmarked"))
 			vim.keymap.set("n", "B", api.tree.toggle_no_buffer_filter, opts("Toggle No Buffer"))

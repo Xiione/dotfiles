@@ -42,7 +42,7 @@ M.apply_sidebar = function(opts)
 	vim.opt_local.relativenumber = false
 	vim.opt_local.cursorline = enable_cursorline
 	vim.opt.cursorlineopt = opts.cursorline and "both" or "number"
-	vim.opt_local.statuscolumn = "%="
+	vim.opt_local.statuscolumn = opts.signcolumn and "%s" or "%="
 	vim.opt_local.winbar = ""
 end
 
