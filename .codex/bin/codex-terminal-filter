@@ -15,8 +15,8 @@ import tty
 
 
 # Codex emits 7-bit CSI in a UTF-8 stream, where 0x9b can be a continuation byte.
-CURSOR_SHAPE_RE = re.compile(rb"\x1b\[[0-9]* q")
-MAX_CURSOR_SHAPE_LEN = 12
+CURSOR_SEQUENCE_RE = re.compile(rb"\x1b\[[0-9]* q|(\x1b\[\?(?:47|1047|1049)[hl])")
+MAX_CURSOR_SEQUENCE_LEN = 12
 READ_SIZE = 65536
 QUEUE_LIMIT = 4 * READ_SIZE
 RESIZE_INTERVAL = 0.1
@@ -67,24 +67,28 @@ class OutputFilter:
         for source, glyph in GLYPH_REPLACEMENTS.items():
             data = data.replace(source, glyph)
         cursor_shape = FORCED_CURSOR_SHAPE if FORCE_CURSOR_SHAPE else b""
-        return CURSOR_SHAPE_RE.sub(cursor_shape, data)
+        # Zellij restores each screen's cursor style when switching screens.
+        return CURSOR_SEQUENCE_RE.sub(lambda match: (match[1] or b"") + cursor_shape, data)
 
     def _pending_prefix_len(self, data):
-        start = data.rfind(b"\x1b", max(0, len(data) - MAX_CURSOR_SHAPE_LEN))
-        if start != -1 and self._is_cursor_shape_prefix(data[start:]):
+        start = data.rfind(b"\x1b", max(0, len(data) - MAX_CURSOR_SEQUENCE_LEN))
+        if start != -1 and self._is_cursor_sequence_prefix(data[start:]):
             return len(data) - start
         for prefix in GLYPH_PREFIXES:
             if data.endswith(prefix):
                 return len(prefix)
         return 0
 
-    def _is_cursor_shape_prefix(self, data):
+    def _is_cursor_sequence_prefix(self, data):
         if data == b"\x1b":
             return True
         if not data.startswith(b"\x1b["):
             return False
 
         params = data[2:]
+        if params.startswith(b"?"):
+            params = params[1:]
+            return not params or params.isdigit()
         if params.endswith(b" "):
             params = params[:-1]
         return not params or params.isdigit()
@@ -140,7 +144,8 @@ def relay(pid, master_fd, stdin_fd, stdout_fd, size_fd, last_size):
     resize_pending = False
     next_resize_check = time.monotonic() + RESIZE_INTERVAL
     pending_input = bytearray()
-    pending_output = bytearray()
+    # New Codex versions can preserve the terminal's initial cursor without emitting a style.
+    pending_output = bytearray(FORCED_CURSOR_SHAPE if FORCE_CURSOR_SHAPE else b"")
     output_filter = OutputFilter()
 
     def request_resize(_signum, _frame):
