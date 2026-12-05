@@ -1,0 +1,57 @@
+# Copy to ~/.codex/config.toml on a new machine, or merge into an existing file.
+# Keep project trust, hook trust, and machine-specific MCP settings local.
+
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+approvals_reviewer = "guardian_subagent"
+plan_mode_reasoning_effort = "high"
+service_tier = "default"
+
+# Uncomment one notify block below. Keep it above the first table header.
+# macOS with the stowed notifier.
+# notify = [
+#   "/bin/sh", "-c", 'exec "$HOME/.codex/bin/codex-notify" "$@"', "codex-notify",
+# ]
+
+# macOS with Codex Computer Use installed. Requires python3 and preserves its
+# turn-ended callback before forwarding to the stowed notifier.
+# notify = [
+#   "/bin/sh", "-c", '''
+# previous=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "$HOME/.codex/bin/codex-notify") || exit 1
+# exec "$HOME/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient" \
+#   turn-ended --previous-notify "$previous" "$@"
+# ''', "codex-notify",
+# ]
+
+# Linux desktop with jq and notify-send on PATH.
+# notify = [
+#   "/bin/sh", "-c", '''
+# message=$(printf '%s' "$1" | jq -r '."last-assistant-message" // "Turn complete"') || exit 1
+# exec notify-send -- "Codex" "$message"
+# ''', "codex-notify",
+# ]
+
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "context-remaining", "thread-id"]
+status_line_use_colors = false
+theme = "nord"
+show_tooltips = false
+collapse_turn_details = false
+copy_on_select_clear_selection = false
+
+[tui.keymap.global]
+clear_terminal = "ctrl-/"
+toggle_side_conversation = "ctrl-l"
+
+[features]
+js_repl = false
+
+# macOS only. Requires the stowed notifier. Review and trust it in /hooks.
+[[hooks.PreToolUse]]
+matcher = "^request_user_input(_async)?$"
+
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = '"$HOME/.codex/bin/codex-notify" --question-hook'
+statusMessage = "Run desktop notify on question"
+async = true

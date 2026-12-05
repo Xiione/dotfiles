@@ -57,6 +57,10 @@ THREAD_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 SGR = re.compile(r"\x1b\[([0-9;:]*)m")
 COMPOSER_CHEVRONS = re.compile(r"[›]")  # Unfiltered and filtered prompt glyphs.
 COMPOSER_PROMPT = "\0"
+QUESTION_FIELDS = {
+    "request_user_input": "question",
+    "request_user_input_async": "title",
+}
 
 NOTIFICATION_GLYPHS = {
     "": "🔎",
@@ -520,7 +524,9 @@ def sh_quote(text):
     return "'" + text.replace("'", "'\\''") + "'"
 
 
-def notify_with_terminal_notifier(title, subtitle, message, cwd, click_args=None):
+def notify_with_terminal_notifier(
+    title, subtitle, message, cwd, click_args=None, *, group="codex"
+):
     terminal_notifier = shutil.which("terminal-notifier")
     if not terminal_notifier:
         return False
@@ -534,7 +540,7 @@ def notify_with_terminal_notifier(title, subtitle, message, cwd, click_args=None
         "-message",
         notification_text(message),
         "-group",
-        f"codex:{os.path.abspath(os.path.expanduser(cwd))}",
+        f"{group}:{os.path.abspath(os.path.expanduser(cwd))}",
     ]
 
     icon = codex_icon()
@@ -563,26 +569,64 @@ def notify_with_osascript(title, subtitle, message):
     )
 
 
+def parse_question(hook):
+    if not isinstance(hook, dict) or hook.get("hook_event_name") != "PreToolUse":
+        return None
+    tool = hook.get("tool_name")
+    if not isinstance(tool, str) or tool not in QUESTION_FIELDS:
+        return None
+    arguments = hook.get("tool_input")
+    if not isinstance(arguments, dict):
+        return None
+    questions = arguments.get("questions")
+    if not isinstance(questions, list):
+        return None
+
+    for question in questions:
+        if not isinstance(question, dict):
+            continue
+        prompt = question.get(QUESTION_FIELDS[tool])
+        if isinstance(prompt, str) and prompt.strip():
+            # For subagents, the hook's session_id identifies the parent thread.
+            return {
+                "thread-id": None if hook.get("agent_id") else hook.get("session_id"),
+                "cwd": hook.get("cwd"),
+                "prompt": prompt,
+            }
+    return None
+
+
 def main():
     if len(sys.argv) < 2:
         return 0
     if sys.argv[1] == "--focus-neogurt":
         return focus_neogurt(sys.argv[2] if len(sys.argv) > 2 else "")
 
+    is_question = sys.argv[1] == "--question-hook"
     try:
-        notification = json.loads(sys.argv[1])
-    except json.JSONDecodeError:
+        if is_question:
+            notification = parse_question(json.load(sys.stdin))
+        else:
+            notification = json.loads(sys.argv[1])
+            if (
+                not isinstance(notification, dict)
+                or notification.get("type") != "agent-turn-complete"
+            ):
+                return 0
+    except (OSError, ValueError):
         return 0
 
-    if not isinstance(notification, dict) or notification.get("type") != "agent-turn-complete":
+    if notification is None:
         return 0
 
     dry_run = os.environ.get("CODEX_NOTIFY_DRY_RUN")
     if not dry_run and should_suppress(notification.get("thread-id")):
         return 0
 
-    cwd = notification.get("cwd") or os.getcwd()
-    title = "Codex"
+    cwd = notification.get("cwd")
+    if not isinstance(cwd, str) or not cwd:
+        cwd = os.getcwd()
+    title = "Codex has a question" if is_question else "Codex"
     subtitle = session_name(cwd)
     message = one_line(
         notification_text(
@@ -596,7 +640,8 @@ def main():
         print(json.dumps({"title": title, "subtitle": subtitle, "message": message}))
         return 0
 
-    if not notify_with_terminal_notifier(title, subtitle, message, cwd):
+    group = "codex-question" if is_question else "codex"
+    if not notify_with_terminal_notifier(title, subtitle, message, cwd, group=group):
         notify_with_osascript(title, subtitle, message)
     return 0
 
