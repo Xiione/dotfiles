@@ -156,6 +156,9 @@ return {
 				error = icons.diagnostic.error,
 			},
 		},
+		experimental = {
+			git_async_load = true,
+		},
 		on_attach = function(bufnr)
 			local api = require("nvim-tree.api")
 
