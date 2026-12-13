@@ -38,7 +38,7 @@ local function resolve_citation(citation, cwd)
 	end
 end
 
-local function find_citation(text, column, cwd)
+local function find_parenthesized_citation(text, column, cwd)
 	-- Codex displays named local links as "label (path:line)".
 	for first, target, after in text:gmatch("()(%b())()") do
 		if first <= column and column < after then
@@ -48,6 +48,9 @@ local function find_citation(text, column, cwd)
 			end
 		end
 	end
+end
+
+local function find_bare_citation(text, column, cwd)
 	for first, target, after in text:gmatch("()([^%s%(%)[%]<>`]+)()") do
 		if first <= column and column < after then
 			local citation = resolve_citation(target, cwd)
@@ -67,12 +70,14 @@ local function find_clicked_citation(terminal, row, column)
 		return
 	end
 
-	local citation = find_citation(text, column, terminal.cwd)
+	local citation = find_parenthesized_citation(text, column, terminal.cwd)
 	if citation then
 		return citation
 	end
+	local bare_citation = find_bare_citation(text, column, terminal.cwd)
 
-	-- Codex can hard-wrap paths and indent continuation rows inside the PTY.
+	-- Like visual gx, trim each continuation row before joining it.
+	-- Check complete parenthesized citations before accepting a bare fragment.
 	local first, last = clicked, clicked
 	while first > 1 and vim.trim(rows[first - 1]) ~= "" do
 		first = first - 1
@@ -92,13 +97,15 @@ local function find_clicked_citation(terminal, row, column)
 			for _, separator in ipairs({ "", " " }) do
 				local joined = table.concat(trimmed, separator, top, bottom)
 				local offset = clicked > top and #table.concat(trimmed, separator, top, clicked - 1) + #separator or 0
-				citation = find_citation(joined, offset + column, terminal.cwd)
+				citation = find_parenthesized_citation(joined, offset + column, terminal.cwd)
 				if citation then
 					return citation
 				end
+				bare_citation = bare_citation or find_bare_citation(joined, offset + column, terminal.cwd)
 			end
 		end
 	end
+	return bare_citation
 end
 
 local function set_citation_cursor(line, column, is_blockwise)
