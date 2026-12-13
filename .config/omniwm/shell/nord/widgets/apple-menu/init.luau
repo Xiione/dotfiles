@@ -6,7 +6,7 @@ local actions = require("../lib/actions")
 local look = require("../lib/look")
 
 function render(ctx: Context)
-	if not ctx.data.bar.style.hidesMenuBar then
+	if not ctx.select("bar", "style", "hidesMenuBar") then
 		return ui.box({ w = 0, h = 0 })
 	end
 	local menu = button.render(ctx, {

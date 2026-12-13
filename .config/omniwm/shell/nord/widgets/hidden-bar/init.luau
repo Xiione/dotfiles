@@ -66,6 +66,7 @@ function popout(ctx: Context)
 				h = cell,
 				help = item.name,
 				onClick = "hidden-bar activate " .. item.id,
+				onRightClick = "hidden-bar activate " .. item.id,
 				ui.box({
 					w = width - 4,
 					h = cell - 4,

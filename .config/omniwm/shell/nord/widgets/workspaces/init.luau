@@ -21,6 +21,7 @@ type Metrics = {
 	indicator: string,
 	compact: boolean,
 	occupiedBackground: boolean,
+	showColumnGroups: boolean,
 	markerAlways: boolean,
 	focusCue: boolean,
 	separator: boolean,
@@ -49,6 +50,7 @@ local function metrics(ctx: Context, style: BarStyle, settings): Metrics
 		indicator = indicator,
 		compact = settings.compact == true,
 		occupiedBackground = settings.occupiedBackground == true,
+		showColumnGroups = settings.showColumnGroups == true,
 		markerAlways = false,
 		focusCue = false,
 		separator = true,
@@ -59,6 +61,7 @@ local function metrics(ctx: Context, style: BarStyle, settings): Metrics
 			m[key] = value
 		end
 	end
+	m.showColumnGroups = m.showColumnGroups and not m.compact and ctx.data.barWindowLayout == true
 	m.margin = (m.slot - m.icon) / 2
 	return m
 end
@@ -184,7 +187,7 @@ local function windowHelp(item: BarItem, bar: Bar): string
 end
 
 local function windowIcon(item: BarItem, workspace: BarWorkspace, bar: Bar, m: Metrics, shift: number)
-	local style = bar.style
+	local style = bar.style :: BarStyle
 	local drag = bar.drag
 	local glyph = {
 		window = item.id,
@@ -205,19 +208,31 @@ local function windowIcon(item: BarItem, workspace: BarWorkspace, bar: Bar, m: M
 		look.windowIcon(icon, glyph, item, style, m)
 	end
 	local focusScale = item.focused and 1.1 or 1
-	icon.key = item.id
-	icon.scale = focusScale
-	icon.hoverScale = math.max(icon.hoverScale or 1, focusScale)
+	local slot = {
+		key = item.id,
+		w = icon.w,
+		h = icon.h,
+		radius = icon.radius,
+		animate = icon.animate,
+		hoverAnimate = icon.hoverAnimate,
+		scale = focusScale,
+		hoverScale = math.max(icon.hoverScale or 1, focusScale),
+		target = "window " .. item.id,
+		menu = true,
+		preview = true,
+		drag = true,
+		help = windowHelp(item, bar),
+	}
+	icon.key = item.id .. " icon"
+	icon.hoverScale = nil
 	icon.dx = m.vertical and 0 or shift
 	icon.dy = m.vertical and shift or 0
-	icon.target = "window " .. item.id
-	icon.menu = true
-	icon.preview = true
-	icon.drag = true
-	icon.help = windowHelp(item, bar)
 	if drag ~= nil and contains(drag.icons, item.id) then
-		icon.border = "accent"
-		icon.borderWidth = 1.5
+		slot.border = "accent"
+		slot.borderWidth = 1.5
+	elseif m.showColumnGroups and item.activeTab then
+		slot.border = style.accents and "accent" or "foreground/0.6"
+		slot.borderWidth = 1
 	end
 	glyph.window = item.id
 	glyph.opacity = (drag ~= nil and contains(drag.sources, item.id)) and 0.35
@@ -228,17 +243,18 @@ local function windowIcon(item: BarItem, workspace: BarWorkspace, bar: Bar, m: M
 	end
 	icon[#icon + 1] = ui.icon(glyph)
 	if item.count > 1 then
-		icon.onClick = function(ctx)
+		slot.onClick = function(ctx)
 			ctx.state.picker = item.id
 		end
-		icon.popout = true
+		slot.popout = true
 		icon[#icon + 1] = countBadge(tostring(item.count), m)
 	else
-		icon.onClick = "window focus " .. item.id
+		slot.onClick = "window focus " .. item.id
 	end
 	icon[#icon + 1] = notificationBadge(item, bar.badges, m)
 	icon[#icon + 1] = hiddenIndicator(item, m)
-	return ui.stack(icon)
+	slot[1] = ui.stack(icon)
+	return ui.stack(slot)
 end
 
 local function separator(m: Metrics)
@@ -389,6 +405,14 @@ local function underline(pill, m: Metrics)
 	return ui.stack({ key = pill.key, pill, bar })
 end
 
+local function columnGroup(icons: { Element }, first: number, last: number, gap: number, m: Metrics)
+	local group: Props = { gap = gap, radius = look.radius(5), border = "foreground/0.3", borderWidth = 1 }
+	for index = first, last do
+		group[#group + 1] = icons[index]
+	end
+	return line(m.vertical, group), #group * m.slot + (#group - 1) * gap
+end
+
 local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m: Metrics)
 	local style = bar.style
 	local dropTarget = bar.drag ~= nil and contains(bar.drag.workspaces, workspace.id)
@@ -404,6 +428,7 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 	local children = { spacer(m.vertical, edge) }
 	local sizes = { edge }
 	local tiled, floating = {}, {}
+	local columns: { [number]: number }? = nil
 	if not m.compact then
 		for _, item in ipairs(workspace.windows) do
 			if item.floating then
@@ -411,6 +436,10 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 			else
 				local index = #tiled + 1
 				tiled[index] = windowIcon(item, workspace, bar, m, gap and (index < gap and -half or half) or 0)
+				if m.showColumnGroups and item.column ~= nil then
+					columns = columns or {}
+					columns[index] = item.column
+				end
 			end
 		end
 	end
@@ -431,9 +460,24 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 			sizes[#children] = extent(rule, m.vertical)
 		end
 	end
-	for _, icon in ipairs(tiled) do
-		children[#children + 1] = icon
-		sizes[#children] = m.slot
+	local first = 1
+	while first <= #tiled do
+		local last = first
+		local column = columns and columns[first]
+		if columns and column ~= nil then
+			while columns[last + 1] == column do
+				last += 1
+			end
+		end
+		if last > first then
+			local group, span = columnGroup(tiled, first, last, pill.gap, m)
+			children[#children + 1] = group
+			sizes[#sizes + 1] = span
+		else
+			children[#children + 1] = tiled[first]
+			sizes[#sizes + 1] = m.slot
+		end
+		first = last + 1
 	end
 	if #floating > 0 then
 		local rule = if #tiled > 0 then separator(m) else nil

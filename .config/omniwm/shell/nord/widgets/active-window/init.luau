@@ -34,7 +34,7 @@ function render(ctx)
 		local scale = look.scale(ctx)
 		local props = table.clone(behaviour)
 		if not ctx.data.bar.style.vertical then
-			props.pad = -8
+			props.pad = 8
 		end
 		if m.showIcon then
 			props[#props + 1] = ui.icon({ app = m.bundle, w = 18 * scale, h = 18 * scale, placeholder = "app.dashed" })

@@ -46,6 +46,7 @@ maxWidth = 220
 autoHide = false
 fullWidthNotchMode = "leftOfNotch"
 height = 34.0
+hideInNativeFullscreen = true
 position = "overlappingMenuBar"
 reserveLayoutSpace = true
 showAccentHighlights = true
