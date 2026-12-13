@@ -47,7 +47,7 @@ vim.opt.iskeyword:append("-") -- treats words with `-` as single words
 vim.opt.linebreak = true
 vim.opt.guicursor = { "v-r-cr:hor15", "i-c-ci-t:ver20", "a:blinkwait100-blinkoff700-blinkon700" } -- Underscore visual select cursor
 -- vim.opt.guifont = "MesloLGS Nerd Font,PingFang TC,Apple Color Emoji:h12"
-vim.opt.guifont = "MesloLGS Nerd Font,JuliaMono-Light,Apple Color Emoji:h12" -- the font used in graphical neovim applications
+vim.opt.guifont = "MesloLGS Nerd Font,JuliaMono-Light,Apple Color Emoji:h14" -- the font used in graphical neovim applications
 
 vim.opt.relativenumber = true
 vim.opt.hlsearch = false
