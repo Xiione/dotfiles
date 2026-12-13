@@ -5,7 +5,7 @@ local function apply_diffview_highlights()
 
 	vim.api.nvim_set_hl(0, "DiffviewDiffAddAsDelete", { fg = "NONE", bg = colors.diff.delete_bg })
 	vim.api.nvim_set_hl(0, "DiffviewDiffAddInline", { fg = "NONE", bg = colors.diff.add_inline_bg })
-	vim.api.nvim_set_hl(0, "DiffviewDiffTextInline", { fg = "NONE", bg = colors.diff.change_inline_bg })
+	vim.api.nvim_set_hl(0, "DiffviewDiffUnifiedAddInline", { fg = "NONE", bg = colors.diff.change_inline_bg })
 	vim.api.nvim_set_hl(
 		0,
 		"DiffviewDiffDeleteDim",
