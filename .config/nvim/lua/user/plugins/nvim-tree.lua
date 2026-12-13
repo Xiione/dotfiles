@@ -7,9 +7,10 @@ local function send_nodes_to_codex(nodes)
 	end
 
 	local location = require("sidekick.cli.context.location")
+	local cwd = require("sidekick.cli.context").ctx().cwd
 	local line = { { " " } }
 	for _, node in ipairs(nodes) do
-		vim.list_extend(line, location.get({ name = node.absolute_path }, { kind = "file" })[1])
+		vim.list_extend(line, location.get({ name = node.absolute_path, cwd = cwd }, { kind = "file" })[1])
 		line[#line + 1] = { " " }
 	end
 
