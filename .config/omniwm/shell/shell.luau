@@ -27,7 +27,7 @@ return {
 		nord = {
 			center = { "active-window" },
 			leading = { "apple-menu", "workspaces", "scratchpads" },
-			trailing = { "volume", "wifi", "battery-details", "control-center", "system-stats", "clock" },
+			trailing = { "keepassxc", "volume", "wifi", "battery-details", "control-center", "system-stats", "clock" },
 			hiddenBar = {
 				enabled = true,
 			},
@@ -54,5 +54,10 @@ return {
 				windowLevel = "normal",
 			},
 		},
+	},
+	weather = {
+		city = "West Lafayette, IN",
+		refresh = 15,
+		units = "fahrenheit",
 	},
 }

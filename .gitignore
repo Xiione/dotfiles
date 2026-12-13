@@ -15,5 +15,8 @@ old/
 /.config/github-copilot
 /.config/omniwm/shell/default
 /.config/omniwm/shell/omniwm.d.luau
+/.config/omniwm/shell/nord/.build/
+/.config/omniwm/shell/nord/fonts/sketchybar-app-font.ttf
+/.config/omniwm/shell/nord/widgets/keepassxc/keepassxc-provider
 /.config/rawtouch/rawtouch.pid
 /.config/zellij/config.kdl.bak

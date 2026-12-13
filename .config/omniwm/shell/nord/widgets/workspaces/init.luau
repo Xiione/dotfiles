@@ -7,7 +7,7 @@ local look = require("../lib/look")
 
 local WHITE = "#D8DEE9"
 local SELECTED_BORDER = "#5E81AC"
-local PREVIOUS_BORDER = "#4C566A"
+local PREVIOUS_BORDER = "#2E3440"
 local SELECTED_NUMBER = "#ECEFF4"
 
 type Metrics = {

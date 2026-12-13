@@ -1397,7 +1397,17 @@ local settings: OmniWMSettings = {
         labels = {},
     },
     shellPermissions = {
-        programs = {},
+        programs = {
+            {
+                command = {
+                    "keepassxc-provider",
+                },
+                denied = false,
+                name = "keepassxc",
+                sha256 = "72c5971ea098044ee8221e2315a4147650dd2754b5634a3b3d7a8ed499059ff7",
+                source = "/Users/hamilton/dotfiles/.config/omniwm/shell/nord/widgets/keepassxc",
+            },
+        },
         services = {
             lyrics = true,
             weather = true,
