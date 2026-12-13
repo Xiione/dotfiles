@@ -7,6 +7,7 @@ local look = require("../lib/look")
 
 local WHITE = "#D8DEE9"
 local SELECTED_BORDER = "#5E81AC"
+local PREVIOUS_BORDER = "#4C566A"
 local SELECTED_NUMBER = "#ECEFF4"
 
 type Metrics = {
@@ -512,6 +513,9 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 	elseif m.indicator == "pills" and workspace.focused and style.accents and not m.focusCue then
 		pill.border = SELECTED_BORDER
 		pill.borderWidth = 1
+	elseif not workspace.focused and workspace.id == ctx.state.previousWorkspace then
+		pill.border = PREVIOUS_BORDER
+		pill.borderWidth = 0.75
 	end
 	local node = line(m.vertical, pill)
 	if m.indicator == "underline" and workspace.focused and style.accents then
@@ -571,6 +575,16 @@ end
 
 function render(ctx: Context)
 	local bar = ctx.data.bar
+	-- Match Alt-Tab's per-display history by watching the bar's active workspace.
+	for _, workspace in ipairs(bar.workspaces) do
+		if workspace.focused then
+			if workspace.id ~= ctx.state.activeWorkspace then
+				ctx.state.previousWorkspace = ctx.state.activeWorkspace
+				ctx.state.activeWorkspace = workspace.id
+			end
+			break
+		end
+	end
 	local m = metrics(ctx, bar.style, ctx.data.settings or {})
 	local pills, cells, span = workspaceStrip(ctx, bar, m)
 	local capsule = m.capsule and m.indicator ~= "pills"
