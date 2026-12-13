@@ -1,4 +1,3 @@
-# Arrow-key aliases for OmniWM's native HJKL bindings.
 .shell "/bin/sh"
 
 # Focus windows.
