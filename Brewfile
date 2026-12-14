@@ -1,4 +1,4 @@
-# Third-party sources used by explicitly trusted packages below.
+# for `trusted: true` packages below
 tap "barutsrb/tap", "https://github.com/BarutSRB/homebrew-tap"
 tap "felixkratz/formulae"
 tap "jackielii/tap"
@@ -24,7 +24,6 @@ brew "yazi"
 brew "zellij"
 brew "zoxide"
 
-# Desktop tools configured by this repository.
 brew "felixkratz/formulae/sketchybar", trusted: true
 # cask "barutsrb/tap/omniwm", trusted: true # i forked this
 cask "codex-app"
