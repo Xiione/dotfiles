@@ -1,6 +1,6 @@
 return {
 	"scalameta/nvim-metals",
-	dependencies = { "nvim-lua/plenary.nvim" },
+	dependencies = { "plenary.nvim" },
 	ft = { "scala", "sbt", "java" },
 	config = function()
 		local metals = require("metals")

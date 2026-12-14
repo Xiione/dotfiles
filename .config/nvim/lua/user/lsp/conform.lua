@@ -12,7 +12,7 @@ conform.setup({
 		css = { "prettierd", "prettier", stop_after_first = true },
 		dts = { "go60_keymap" },
 		html = { "prettierd", "prettier", stop_after_first = true },
-		java = { "google_java_format" },
+		java = { "google-java-format" },
 		javascript = { "prettierd", "prettier", stop_after_first = true },
 		javascriptreact = { "prettierd", "prettier", stop_after_first = true },
 		json = { "prettierd", "prettier", stop_after_first = true },

@@ -1,5 +1,6 @@
 return {
 	"Juksuu/worktrees.nvim",
+	dependencies = { "plenary.nvim" },
 	lazy = false,
 	keys = {
 		{

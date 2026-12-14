@@ -177,6 +177,7 @@ M.treesitter_parsers = {
 	"strace",
 	"svelte",
 	"swift",
+	"systemverilog",
 	"tcl",
 	"toml",
 	"tsx",
