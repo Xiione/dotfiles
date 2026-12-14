@@ -1,4 +1,6 @@
 vim.opt_local.wrap = true
+vim.opt_local.smoothscroll = true
+vim.opt_local.formatoptions:remove("t")
 vim.opt_local.shiftwidth = 2
 vim.opt_local.tabstop = 2
 
@@ -60,5 +62,6 @@ vim.keymap.set("x", "<leader>h", function()
 end, { buffer = buf, desc = "Cycle Markdown headings in selection" })
 
 local undo_ftplugin = vim.b.undo_ftplugin
-local undo_heading_maps = "silent! nunmap <buffer> <leader>h | silent! xunmap <buffer> <leader>h"
-vim.b.undo_ftplugin = undo_ftplugin and (undo_ftplugin .. " | " .. undo_heading_maps) or undo_heading_maps
+local undo_markdown =
+	"setlocal wrap< smoothscroll< formatoptions< | silent! nunmap <buffer> <leader>h | silent! xunmap <buffer> <leader>h"
+vim.b.undo_ftplugin = undo_ftplugin and (undo_ftplugin .. " | " .. undo_markdown) or undo_markdown

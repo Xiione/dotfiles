@@ -131,7 +131,6 @@ local virt_columns = {
 	scala = 80,
 	sh = 80,
 	svelte = 80,
-	tex = 80,
 	typescript = 80,
 	typescriptreact = 80,
 

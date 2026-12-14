@@ -366,10 +366,10 @@ return {
 				enabled = false,
 			},
 			indent = {
-				char = "▏",
+				char = icons.ui.indent_guide,
 			},
 			scope = {
-				char = "▏",
+				char = icons.ui.indent_guide,
 			},
 		},
 		gh = {
@@ -472,6 +472,10 @@ return {
 					undofile = false,
 				},
 				wo = { winhighlight = sidebars.float_winhl },
+			},
+			win_by_ft = {
+				markdown = { wo = { wrap = true, smoothscroll = true } },
+				tex = { wo = { wrap = true, smoothscroll = true } },
 			},
 			filekey = {
 				cwd = true,

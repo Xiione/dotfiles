@@ -20,7 +20,8 @@ conform.setup({
 		kotlin = { "ktlint" },
 		lua = { "stylua" },
 		markdown = function(bufnr)
-			local formatter = conform.get_formatter_info("prettierd", bufnr).available and "prettierd" or "prettier"
+			local formatter = conform.get_formatter_info("markdown_prettierd", bufnr).available and "markdown_prettierd"
+				or "markdown_prettier"
 			return { formatter, "trim_inline_math_inner" }
 		end,
 		python = { "black" },
@@ -28,6 +29,7 @@ conform.setup({
 		scss = { "prettierd", "prettier", stop_after_first = true },
 		sh = { "shfmt" },
 		svelte = { "prettierd", "prettier", stop_after_first = true },
+		tex = { "latexindent" },
 		toml = { "prettierd", "prettier", stop_after_first = true },
 		typescript = { "prettierd", "prettier", stop_after_first = true },
 		typescriptreact = { "prettierd", "prettier", stop_after_first = true },
@@ -55,6 +57,17 @@ conform.setup({
 		},
 		black = {
 			prepend_args = { "--fast" },
+		},
+		latexindent = {
+			prepend_args = { "--logfile=/dev/null" },
+		},
+		markdown_prettierd = {
+			inherit = "prettierd",
+			append_args = { "--prose-wrap=preserve" },
+		},
+		markdown_prettier = {
+			inherit = "prettier",
+			append_args = { "--prose-wrap=preserve" },
 		},
 		rubocop = {
 			command = "bundle",
