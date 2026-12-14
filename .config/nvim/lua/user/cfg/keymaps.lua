@@ -40,6 +40,18 @@ map("i", "<M-Right>", "<C-Right>", silent)
 map("i", "<M-Up>", "<Up>", silent)
 map("i", "<M-Down>", "<Down>", silent)
 
+local default_ctrl_l = vim.fn.maparg("<C-l>", "n", false, true)
+if default_ctrl_l.desc == ":help CTRL-L-default" then
+	map("n", "<C-S-l>", default_ctrl_l.rhs, { desc = "Clear multicursors and redraw" })
+end
+
+map({ "n", "x" }, "j", function()
+	return vim.wo.wrap and vim.v.count == 0 and "gj" or "j"
+end, { expr = true, desc = "Move down a displayed line when wrapped" })
+map({ "n", "x" }, "k", function()
+	return vim.wo.wrap and vim.v.count == 0 and "gk" or "k"
+end, { expr = true, desc = "Move up a displayed line when wrapped" })
+
 -- Better window navigation
 map("n", "<C-h>", "<C-w>h", silent)
 map("n", "<C-j>", "<C-w>j", silent)

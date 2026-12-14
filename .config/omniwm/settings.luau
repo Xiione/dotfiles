@@ -683,19 +683,19 @@ local settings: OmniWMSettings = {
             id = "moveWorkspaceToMonitor.down",
         },
         {
-            binding = "Control+Shift+H",
+            binding = "Unassigned",
             id = "moveWindowToMonitor.left",
         },
         {
-            binding = "Control+Shift+L",
+            binding = "Unassigned",
             id = "moveWindowToMonitor.right",
         },
         {
-            binding = "Control+Shift+K",
+            binding = "Unassigned",
             id = "moveWindowToMonitor.up",
         },
         {
-            binding = "Control+Shift+J",
+            binding = "Unassigned",
             id = "moveWindowToMonitor.down",
         },
         {
@@ -1440,12 +1440,12 @@ local settings: OmniWMSettings = {
         showMenuItems = true,
     },
     windowSwitcher = {
-        commandTab = "activeWorkspace",
-        enabled = false,
-        optionTab = "allWorkspaces",
-        order = "omniLayout",
+        commandTab = "allWorkspaces",
+        enabled = true,
+        optionTab = "disabled",
+        order = "lastUsed",
         scope = "allWorkspaces",
-        showFooter = true,
+        showFooter = false,
     },
     workspaceBar = {
         accentColor = {

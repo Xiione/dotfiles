@@ -856,19 +856,19 @@ binding = "Unassigned"
 id = "moveWorkspaceToMonitor.down"
 
 [[hotkeys]]
-binding = "Control+Shift+H"
+binding = "Unassigned"
 id = "moveWindowToMonitor.left"
 
 [[hotkeys]]
-binding = "Control+Shift+L"
+binding = "Unassigned"
 id = "moveWindowToMonitor.right"
 
 [[hotkeys]]
-binding = "Control+Shift+K"
+binding = "Unassigned"
 id = "moveWindowToMonitor.up"
 
 [[hotkeys]]
-binding = "Control+Shift+J"
+binding = "Unassigned"
 id = "moveWindowToMonitor.down"
 
 [[hotkeys]]
