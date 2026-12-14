@@ -1,25 +1,53 @@
 local uv = vim.uv
 local rendezvous_dir = vim.fn.stdpath("state") .. "/sidekick/rendezvous"
+local citation_click_ns = vim.api.nvim_create_namespace("UserSidekickCitationClick")
 
-local function resolve_citation(citation, cwd)
-	if citation:find("://", 1, true) or citation:find("%c") then
-		return
-	end
+local citation_suffix_tags = {
+	SidekickLocCol = true,
+	SidekickLocDelim = true,
+	SidekickLocNum = true,
+	SidekickLocRow = true,
+}
 
-	local path, location = citation:match("^(.-):(%d[%d:–%-]*)$")
-	local line, column, end_line, end_column
-	if location then
-		location = location:gsub("–", "-")
-		local range_start, range_end = location:match("^(%d+:?%d*)%-(%d+:?%d*)$")
-		line, column = (range_start or location):match("^(%d+):?(%d*)$")
-		if range_end then
-			end_line, end_column = range_end:match("^(%d+):?(%d*)$")
+-- convert `file.ext :L123-L456` to `file.ext:123-456`
+local function format_codex_citations(text)
+	local lines = {}
+	for _, line in ipairs(text) do
+		local parts, index = {}, 1
+		while index <= #line do
+			local chunk = line[index]
+			parts[#parts + 1] = chunk[1]
+			index = index + 1
+			if chunk[2] == "SidekickLocFile" then
+				local suffix = {}
+				-- Only rewrite location chunks attached to this file.
+				while line[index] and citation_suffix_tags[line[index][2]] and line[index][1] ~= "@" do
+					suffix[#suffix + 1] = line[index][1]
+					index = index + 1
+				end
+				local location = table.concat(suffix)
+				local same_line = location:match("^%s*:L(%d+):C%d+%-C%d+$")
+				if same_line then
+					location = location:gsub("%-C", "-" .. same_line .. ":C", 1)
+				end
+				parts[#parts + 1] = location:gsub("^%s*:L", ":"):gsub(":C", ":"):gsub("%-L", "-")
+			end
 		end
-		if not line then
-			path = nil
-		end
+		lines[#lines + 1] = table.concat(parts)
 	end
-	path = path or citation
+	return table.concat(lines, "\n")
+end
+
+local function parse_citation_position(position, is_labeled)
+	if is_labeled then
+		local line, column = position:match("^L(%d+):C(%d+)$")
+		return tonumber(line or position:match("^L(%d+)$")), tonumber(column)
+	end
+	local line, column = position:match("^(%d+):?(%d*)$")
+	return tonumber(line), tonumber(column)
+end
+
+local function resolve_citation_path(path, cwd)
 	if vim.startswith(path, "~/") then
 		path = vim.fs.joinpath(uv.os_homedir(), path:sub(3))
 	elseif not vim.startswith(path, "/") then
@@ -28,23 +56,89 @@ local function resolve_citation(citation, cwd)
 
 	local stat = uv.fs_stat(path)
 	if stat and stat.type == "file" then
+		return path
+	end
+end
+
+local function resolve_citation(citation, cwd, first_byte)
+	local quoted = citation:match("^%s*`(.*)`%s*$")
+	if quoted then
+		first_byte = first_byte + #citation:match("^%s*`")
+		citation = quoted
+	end
+	first_byte = first_byte + #citation:match("^%s*")
+	citation = vim.trim(citation)
+	if citation:find("://", 1, true) then
+		return
+	end
+
+	local path, location = citation:match("^(.-)%s*:(L?%d[%d:CL–%-]*)$")
+	local line, column, end_line, end_column
+	if location then
+		location = location:gsub("–", "-")
+		local is_labeled = vim.startswith(location, "L")
+		local range_start, range_end = location:match("^([^%-]+)%-([^%-]+)$")
+		line, column = parse_citation_position(range_start or location, is_labeled)
+		if range_end then
+			end_line, end_column = parse_citation_position(range_end, is_labeled)
+			if is_labeled and not end_line then
+				end_column = tonumber(range_end:match("^C(%d+)$"))
+				end_line = end_column and line
+			end
+		end
+		if not line or (range_end and not end_line) then
+			path, line, column, end_line, end_column = nil, nil, nil, nil, nil
+		end
+	end
+	path = path or citation
+	if path:find("%c") then
+		return
+	end
+	local resolved_path = resolve_citation_path(path, cwd)
+	if not resolved_path and vim.startswith(path, "@") then
+		resolved_path = resolve_citation_path(path:sub(2), cwd)
+	end
+
+	if resolved_path then
 		return {
-			path = path,
-			line = tonumber(line) or 1,
-			column = tonumber(column),
-			end_line = tonumber(end_line),
-			end_column = tonumber(end_column),
+			path = resolved_path,
+			line = line or 1,
+			column = column,
+			end_line = end_line,
+			end_column = end_column,
+			first_byte = first_byte,
+			after_byte = first_byte + #citation,
 		}
 	end
 end
 
-local function find_parenthesized_citation(text, column, cwd)
-	-- Codex displays named local links as "label (path:line)".
-	for first, target, after in text:gmatch("()(%b())()") do
-		if first <= column and column < after then
-			local citation = resolve_citation(target:sub(2, -2), cwd)
-			if citation then
-				return citation
+local function find_delimited_citation(text, column, cwd)
+	for _, pattern in ipairs({ "()(%b())()", "()(`[^`]+`)()" }) do
+		for first, target, after in text:gmatch(pattern) do
+			if first <= column and column < after then
+				local citation = resolve_citation(target:sub(2, -2), cwd, first + 1)
+				if citation then
+					return citation
+				end
+			end
+		end
+	end
+end
+
+local function find_located_citation(text, column, cwd)
+	for locator, after in text:gmatch("():L?%d[%d:CL–%-]*()") do
+		if column < after and (after > #text or text:sub(after, after):match("[%s%)%]>,.;`]")) then
+			-- Try starts at word boundaries so bare paths can include literal spaces.
+			local prefix = text:sub(1, locator - 1):match("[^%(%)[%]<>`]*$") or ""
+			local offset = locator - #prefix - 1
+			for first in prefix:gmatch("()[^%s]+") do
+				first = offset + first
+				if first <= column then
+					local citation = resolve_citation(text:sub(first, after - 1), cwd, first)
+					if citation then
+						return citation
+					end
+				end
 			end
 		end
 	end
@@ -53,11 +147,26 @@ end
 local function find_bare_citation(text, column, cwd)
 	for first, target, after in text:gmatch("()([^%s%(%)[%]<>`]+)()") do
 		if first <= column and column < after then
-			local citation = resolve_citation(target, cwd)
+			local citation = resolve_citation(target, cwd, first)
 			local trimmed = target:gsub("[,.;]+$", "")
-			return citation or (trimmed ~= target and resolve_citation(trimmed, cwd))
+			return citation or (trimmed ~= target and resolve_citation(trimmed, cwd, first))
 		end
 	end
+end
+
+local function join_citation_rows(rows, top, bottom, clicked, space_mask)
+	local joined, offset = rows[top], 0
+	for row = top + 1, bottom do
+		if space_mask % 2 == 1 then
+			joined = joined .. " "
+		end
+		if row == clicked then
+			offset = #joined
+		end
+		joined = joined .. rows[row]
+		space_mask = math.floor(space_mask / 2)
+	end
+	return joined, offset
 end
 
 local function find_clicked_citation(terminal, row, column)
@@ -65,47 +174,132 @@ local function find_clicked_citation(terminal, row, column)
 	local start = math.max(0, row - 1 - wrap_limit)
 	local rows = vim.api.nvim_buf_get_lines(terminal.buf, start, row + wrap_limit, false)
 	local clicked = row - start
-	local text = rows[clicked]
-	if not text or column < 1 or column > #text then
+	local trimmed = vim.tbl_map(vim.trim, rows)
+	local text = trimmed[clicked]
+	if not text then
+		return
+	end
+	column = column - #rows[clicked]:match("^%s*")
+	if column < 1 or column > #text then
 		return
 	end
 
-	local citation = find_parenthesized_citation(text, column, terminal.cwd)
-	if citation then
+	local function record_source_spans(citation, top, bottom, space_mask)
+		citation.spans = {}
+		local offset = 0
+		for row_index = top, bottom do
+			local width = #trimmed[row_index]
+			local first_col = math.max(0, citation.first_byte - offset - 1)
+			local end_col = math.min(width, citation.after_byte - offset - 1)
+			if first_col < end_col then
+				local indent = #rows[row_index]:match("^%s*")
+				citation.spans[#citation.spans + 1] = {
+					row = start + row_index - 1,
+					col = indent + first_col,
+					end_col = indent + end_col,
+					text = rows[row_index],
+				}
+			end
+			offset = offset + width + space_mask % 2
+			space_mask = math.floor(space_mask / 2)
+		end
 		return citation
 	end
-	local bare_citation = find_bare_citation(text, column, terminal.cwd)
+
+	local cwd = terminal.cwd
+	local citation = find_delimited_citation(text, column, cwd)
+	if citation then
+		return record_source_spans(citation, clicked, clicked, 0)
+	end
+	local located_citation = find_located_citation(text, column, cwd)
+	local locator_end = located_citation and located_citation.after_byte
+	if located_citation then
+		record_source_spans(located_citation, clicked, clicked, 0)
+	end
+	local bare_citation = find_bare_citation(text, column, cwd)
+	if bare_citation then
+		record_source_spans(bare_citation, clicked, clicked, 0)
+	end
 
 	-- Like visual gx, trim each continuation row before joining it.
-	-- Check complete parenthesized citations before accepting a bare fragment.
+	-- Check complete citations before accepting a path-only fragment.
 	local first, last = clicked, clicked
-	while first > 1 and vim.trim(rows[first - 1]) ~= "" do
+	while first > 1 and trimmed[first - 1] ~= "" do
 		first = first - 1
 	end
-	while last < #rows and vim.trim(rows[last + 1]) ~= "" do
+	while last < #rows and trimmed[last + 1] ~= "" do
 		last = last + 1
-	end
-	column = column - #text:match("^%s*")
-	local trimmed = vim.tbl_map(vim.trim, rows)
-	if column < 1 or column > #trimmed[clicked] then
-		return
 	end
 
 	for extra = 1, math.min(wrap_limit, last - first) do
 		for top = math.max(first, clicked - extra), math.min(clicked, last - extra) do
 			local bottom = top + extra
-			for _, separator in ipairs({ "", " " }) do
-				local joined = table.concat(trimmed, separator, top, bottom)
-				local offset = clicked > top and #table.concat(trimmed, separator, top, clicked - 1) + #separator or 0
-				citation = find_parenthesized_citation(joined, offset + column, terminal.cwd)
+			local join_count = 2 ^ extra
+			local unspaced = table.concat(trimmed, "", top, bottom)
+			-- A wrap can drop a space in a filename and split another word mid-token.
+			local has_citation_markers = unspaced:find(":L?%d") ~= nil or unspaced:find("[%(`]") ~= nil
+			local variants = has_citation_markers and join_count or 2
+			for variant = 1, variants do
+				local space_mask = variant == 1 and 0 or variant == 2 and join_count - 1 or variant - 2
+				local joined, offset = join_citation_rows(trimmed, top, bottom, clicked, space_mask)
+				local joined_column = offset + column
+				citation = find_delimited_citation(joined, joined_column, cwd)
 				if citation then
-					return citation
+					return record_source_spans(citation, top, bottom, space_mask)
 				end
-				bare_citation = bare_citation or find_bare_citation(joined, offset + column, terminal.cwd)
+				local located = find_located_citation(joined, joined_column, cwd)
+				if located then
+					local last_column = located.after_byte - offset - 1
+					local extends_locator = located_citation ~= nil
+						and located.path == located_citation.path
+						and last_column >= locator_end
+						and last_column > #trimmed[clicked]
+					if not located_citation or extends_locator then
+						located_citation = record_source_spans(located, top, bottom, space_mask)
+						locator_end = last_column + 1
+					end
+				end
+				if variant <= 2 and not bare_citation then
+					local bare = find_bare_citation(joined, joined_column, cwd)
+					if bare then
+						bare_citation = record_source_spans(bare, top, bottom, space_mask)
+					end
+				end
 			end
 		end
 	end
-	return bare_citation
+	return located_citation or bare_citation
+end
+
+local function flash_citation(buf, spans)
+	if not vim.api.nvim_buf_is_loaded(buf) then
+		return
+	end
+	-- The terminal can change between resolving the click and drawing the flash.
+	for _, span in ipairs(spans) do
+		if vim.api.nvim_buf_get_lines(buf, span.row, span.row + 1, false)[1] ~= span.text then
+			return
+		end
+	end
+	local marks = {}
+	for _, span in ipairs(spans) do
+		marks[#marks + 1] = vim.api.nvim_buf_set_extmark(buf, citation_click_ns, span.row, span.col, {
+			end_col = span.end_col,
+			hl_group = "SidekickCitationClick",
+			priority = vim.hl.priorities.user,
+			invalidate = true,
+			undo_restore = false,
+		})
+	end
+	local function clear_flash()
+		if vim.api.nvim_buf_is_valid(buf) then
+			for _, mark in ipairs(marks) do
+				vim.api.nvim_buf_del_extmark(buf, citation_click_ns, mark)
+			end
+		end
+	end
+	vim.defer_fn(clear_flash, 100)
+	return clear_flash
 end
 
 local function set_citation_cursor(line, column, is_blockwise)
@@ -122,17 +316,54 @@ local function set_citation_cursor(line, column, is_blockwise)
 	vim.api.nvim_win_set_cursor(0, { line, math.max(0, byte) })
 end
 
+local function list_citation_windows()
+	return vim.tbl_filter(function(win)
+		local config = vim.api.nvim_win_get_config(win)
+		local buf = vim.api.nvim_win_get_buf(win)
+		return config.relative == ""
+			and config.focusable
+			and not config.hide
+			and not config.external
+			and vim.bo[buf].buftype == ""
+			and not vim.wo[win].winfixbuf
+	end, vim.api.nvim_tabpage_list_wins(0))
+end
+
+local function pick_citation_window()
+	local windows = list_citation_windows()
+	if #windows == 0 then
+		return 0
+	end
+	if #windows == 1 then
+		return windows[1]
+	end
+	-- Snacks assigns one letter from "asdfghjkl" to each candidate.
+	if #windows > 9 then
+		vim.notify(("what could you possibly need %d windows for?"):format(#windows), vim.log.levels.WARN)
+		return
+	end
+	return require("snacks").picker.util.pick_win({
+		filter = function(win)
+			return vim.tbl_contains(windows, win)
+		end,
+	})
+end
+
 local function open_citation(citation, is_block_click)
+	local win = pick_citation_window()
+	if not win then
+		return false
+	end
+
 	vim.cmd.stopinsert()
 	local mode = vim.fn.mode()
 	if mode == "v" or mode == "V" or mode == "\22" then
 		vim.cmd.normal({ bang = true, args = { vim.keycode("<Esc>") } })
 	end
-	local win = require("snacks.picker.core.main").new():get()
-	if win and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == "" and not vim.wo[win].winfixbuf then
-		vim.api.nvim_set_current_win(win)
-	else
+	if win == 0 then
 		vim.cmd("topleft vnew")
+	else
+		vim.api.nvim_set_current_win(win)
 	end
 	vim.cmd.edit({ args = { citation.path }, magic = { file = false, bar = false } })
 	-- A rectangle needs screen columns at both endpoints.
@@ -147,27 +378,87 @@ local function open_citation(citation, is_block_click)
 		vim.cmd.normal({ bang = true, args = { selection } })
 		set_citation_cursor(citation.end_line, selection == "V" and 1 or citation.end_column, is_blockwise)
 	end
+	return true
+end
+
+local open_citation_with_flash = vim.schedule_wrap(function(buf, citation, is_block_click)
+	local clear_flash = flash_citation(buf, citation.spans)
+	if clear_flash then
+		vim.api.nvim__redraw({ buf = buf, valid = true, flush = true })
+	end
+
+	local ok, result = pcall(open_citation, citation, is_block_click)
+	if ok and result then
+		return
+	end
+	if clear_flash then
+		clear_flash()
+	end
+	if not ok then
+		error(result, 0)
+	end
+end)
+
+local pending_citation
+
+local function click_citation(key)
+	pending_citation = nil
+	local mouse = vim.fn.getmousepos()
+	if mouse.winid == 0 or mouse.line < 1 then
+		return key
+	end
+
+	local session = vim.w[mouse.winid].sidekick_session_id
+	local terminal = session and require("sidekick.cli.terminal").get(session)
+	if not terminal or terminal.tool.name ~= "codex" then
+		return key
+	end
+
+	local citation = find_clicked_citation(terminal, mouse.line, mouse.column)
+	if not citation then
+		return key
+	end
+
+	local is_block_click = key == "<C-M-LeftMouse>"
+	if #list_citation_windows() > 1 then
+		-- Snacks reads one key. Wait until release so it can read the window label.
+		pending_citation = { mouse = mouse, buf = terminal.buf, citation = citation, is_block_click = is_block_click }
+	else
+		open_citation_with_flash(terminal.buf, citation, is_block_click)
+	end
+	return ""
+end
+
+local function release_citation(key)
+	local pending = pending_citation
+	pending_citation = nil
+	if not pending then
+		return key
+	end
+
+	local mouse = vim.fn.getmousepos()
+	if
+		mouse.winid == pending.mouse.winid
+		and mouse.line == pending.mouse.line
+		and mouse.column == pending.mouse.column
+		and vim.api.nvim_win_get_buf(mouse.winid) == pending.buf
+	then
+		open_citation_with_flash(pending.buf, pending.citation, pending.is_block_click)
+	end
+	return ""
 end
 
 local function register_citation_click()
+	local modes = { "n", "t", "x" }
 	for _, key in ipairs({ "<C-LeftMouse>", "<C-M-LeftMouse>" }) do
-		vim.keymap.set({ "n", "t", "x" }, key, function()
-			local mouse = vim.fn.getmousepos()
-			if mouse.winid ~= 0 and mouse.line > 0 then
-				local session = vim.w[mouse.winid].sidekick_session_id
-				local terminal = session and require("sidekick.cli.terminal").get(session)
-				if terminal and terminal.tool.name == "codex" then
-					local citation = find_clicked_citation(terminal, mouse.line, mouse.column)
-					if citation then
-						vim.schedule(function()
-							open_citation(citation, key == "<C-M-LeftMouse>")
-						end)
-						return ""
-					end
-				end
-			end
-			return key
+		vim.keymap.set(modes, key, function()
+			return click_citation(key)
 		end, { expr = true, desc = "Open Codex file citation" })
+	end
+	for _, key in ipairs({ "<LeftRelease>", "<C-LeftRelease>", "<M-LeftRelease>", "<C-M-LeftRelease>" }) do
+		vim.keymap.set(modes, key, function()
+			return release_citation(key)
+		end, { expr = true, desc = "Choose window for Codex file citation" })
 	end
 end
 
@@ -427,6 +718,7 @@ return {
 				codex = {
 					cmd = { vim.fn.expand("~/.codex/bin/codex-terminal-filter") },
 					is_proc = "\\<codex\\>\\|\\<codex-terminal-filter\\>",
+					format = format_codex_citations,
 				},
 			},
 			prompts = {
