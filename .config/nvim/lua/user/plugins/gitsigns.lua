@@ -1,4 +1,5 @@
 local utils = require("user.lib.utils")
+local change_sign = require("user.cfg.icons").ui.wrap_guide.vertical
 
 return {
 	"lewis6991/gitsigns.nvim",
@@ -9,18 +10,19 @@ return {
 	},
 	opts = {
 		signs = {
-			add = { text = "▎" },
-			change = { text = "▎" },
+			add = { text = change_sign },
+			change = { text = change_sign },
 			delete = { text = "" },
 			topdelete = { text = "" },
-			changedelete = { text = "▎" },
+			changedelete = { text = change_sign },
+			untracked = { text = change_sign },
 		},
 		signs_staged = {
-			add = { text = "▎" },
-			change = { text = "▎" },
+			add = { text = change_sign },
+			change = { text = change_sign },
 			delete = { text = "" },
 			topdelete = { text = "" },
-			changedelete = { text = "▎" },
+			changedelete = { text = change_sign },
 		},
 		signcolumn = true, -- Toggle with `:Gitsigns toggle_signs`
 		watch_gitdir = {
