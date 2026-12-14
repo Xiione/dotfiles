@@ -8,7 +8,6 @@ local function diagnostic_jump(is_next, severity)
 		vim.diagnostic.jump({
 			count = (is_next and 1 or -1) * vim.v.count1,
 			severity = vim.diagnostic.severity[severity],
-			float = true,
 		})
 	end
 end

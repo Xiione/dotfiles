@@ -35,6 +35,13 @@ M.setup = function()
 		update_in_insert = false,
 		underline = true,
 		severity_sort = true,
+		jump = {
+			on_jump = function(diagnostic, bufnr)
+				if diagnostic and vim.api.nvim_get_current_buf() == bufnr then
+					vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+				end
+			end,
+		},
 		float = {
 			focusable = true,
 			style = "minimal",
