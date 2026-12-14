@@ -21,6 +21,8 @@ return {
 	ui = {
 		expanded = "",
 		collapsed = "",
+		indent_guide = "▏",
+		wrap_guide = { vertical = "│", corner = "└" },
 	},
 	markdown_heading = {
 		"󰉫",
