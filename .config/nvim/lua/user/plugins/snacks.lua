@@ -83,13 +83,11 @@ local function select_scratch()
 	})
 end
 
-local hide_lazygit_command =
-	[[nvim --server "$NVIM" --remote-expr 'luaeval("(function() local buffer = vim.api.nvim_get_current_buf(); for _, terminal in ipairs(Snacks.terminal.list()) do if terminal.buf == buffer then terminal:hide(); break end end return 0 end)()")' >/dev/null]]
-
 local function build_lazygit_edit_command(path_template, line_template)
-	local command = hide_lazygit_command .. [[; nvim --server "$NVIM" --remote ]] .. path_template
+	local script = vim.fn.stdpath("config") .. "/lua/user/lib/lazygit_edit.lua"
+	local command = "nvim -u NONE -i NONE -l " .. vim.fn.shellescape(script) .. ' "$NVIM" ' .. path_template
 	if line_template then
-		command = command .. [[; nvim --server "$NVIM" --remote-send ":]] .. line_template .. [[<CR>"]]
+		command = command .. " " .. line_template
 	end
 	return command
 end

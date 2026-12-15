@@ -1,6 +1,42 @@
 local utils = require("user.lib.utils")
 local icons = require("user.cfg.icons")
 
+local function install_help_border()
+	local loaded, help = pcall(require, "nvim-tree.help")
+	if not loaded or type(help.toggle) ~= "function" or help._user_solid_border then
+		return
+	end
+
+	local function apply_help_border()
+		if not help.winnr or not vim.api.nvim_win_is_valid(help.winnr) then
+			return
+		end
+		vim.api.nvim_win_set_config(help.winnr, { border = "solid" })
+
+		-- The sort mapping recreates the help float with its hardcoded border.
+		if vim.api.nvim_get_current_win() ~= help.winnr then
+			return
+		end
+		local sort_mapping = vim.fn.maparg("s", "n", false, true)
+		local toggle_sort = sort_mapping.callback
+		if sort_mapping.buffer == 1 and type(toggle_sort) == "function" then
+			sort_mapping.callback = function()
+				toggle_sort()
+				apply_help_border()
+			end
+			vim.fn.mapset(sort_mapping)
+		end
+	end
+
+	-- The help float has no border option and opens with autocommands suppressed.
+	local toggle_help = help.toggle
+	function help.toggle()
+		toggle_help()
+		apply_help_border()
+	end
+	help._user_solid_border = true
+end
+
 local function send_nodes_to_codex(nodes)
 	if #nodes == 0 then
 		return
@@ -84,6 +120,19 @@ return {
 		},
 		sync_root_with_cwd = true,
 		actions = {
+			open_file = {
+				window_picker = {
+					picker = function()
+						local picker = require("user.lib.window_picker")
+						local win = picker.pick_edit_window()
+						if win == 0 then
+							vim.cmd("belowright vnew")
+							return vim.api.nvim_get_current_win()
+						end
+						return win
+					end,
+				},
+			},
 			file_popup = {
 				open_win_config = {
 					border = utils.window_border,
@@ -233,6 +282,7 @@ return {
 			width = 40,
 			side = "left",
 			signcolumn = "yes",
+			float = { open_win_config = { border = "solid" } },
 			-- mappings = {
 			--     list = {
 			--         { key = "l", cb = tree_cb("edit") },
@@ -249,6 +299,7 @@ return {
 	},
 	config = function(_, opts)
 		require("nvim-tree").setup(opts)
+		install_help_border()
 
 		local events = require("nvim-tree.api").events
 		if rawget(events, "_user_snacks_rename_subscribed") then

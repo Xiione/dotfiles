@@ -316,41 +316,9 @@ local function set_citation_cursor(line, column, is_blockwise)
 	vim.api.nvim_win_set_cursor(0, { line, math.max(0, byte) })
 end
 
-local function list_citation_windows()
-	return vim.tbl_filter(function(win)
-		local config = vim.api.nvim_win_get_config(win)
-		local buf = vim.api.nvim_win_get_buf(win)
-		return config.relative == ""
-			and config.focusable
-			and not config.hide
-			and not config.external
-			and vim.bo[buf].buftype == ""
-			and not vim.wo[win].winfixbuf
-	end, vim.api.nvim_tabpage_list_wins(0))
-end
-
-local function pick_citation_window()
-	local windows = list_citation_windows()
-	if #windows == 0 then
-		return 0
-	end
-	if #windows == 1 then
-		return windows[1]
-	end
-	-- Snacks assigns one letter from "asdfghjkl" to each candidate.
-	if #windows > 9 then
-		vim.notify(("what could you possibly need %d windows for?"):format(#windows), vim.log.levels.WARN)
-		return
-	end
-	return require("snacks").picker.util.pick_win({
-		filter = function(win)
-			return vim.tbl_contains(windows, win)
-		end,
-	})
-end
-
 local function open_citation(citation, is_block_click)
-	local win = pick_citation_window()
+	local picker = require("user.lib.window_picker")
+	local win = picker.pick_edit_window()
 	if not win then
 		return false
 	end
@@ -360,11 +328,7 @@ local function open_citation(citation, is_block_click)
 	if mode == "v" or mode == "V" or mode == "\22" then
 		vim.cmd.normal({ bang = true, args = { vim.keycode("<Esc>") } })
 	end
-	if win == 0 then
-		vim.cmd("topleft vnew")
-	else
-		vim.api.nvim_set_current_win(win)
-	end
+	picker.focus_edit_window(win)
 	vim.cmd.edit({ args = { citation.path }, magic = { file = false, bar = false } })
 	-- A rectangle needs screen columns at both endpoints.
 	local is_blockwise = is_block_click
@@ -420,8 +384,8 @@ local function click_citation(key)
 	end
 
 	local is_block_click = key == "<C-M-LeftMouse>"
-	if #list_citation_windows() > 1 then
-		-- Snacks reads one key. Wait until release so it can read the window label.
+	if #require("user.lib.window_picker").list_edit_windows() > 1 then
+		-- The picker reads one key. Wait until release so it can read the window label.
 		pending_citation = { mouse = mouse, buf = terminal.buf, citation = citation, is_block_click = is_block_click }
 	else
 		open_citation_with_flash(terminal.buf, citation, is_block_click)
