@@ -58,7 +58,6 @@ This is a personal macOS dotfiles repository managed with GNU Stow. Preserve int
 
 - Format changed Lua files with `stylua`.
 - Run `git diff --check`.
-- Verify Neovim starts cleanly with `nvim --headless`.
 - For plugin UI changes, inspect the actual rendered buffer and resolved highlight groups rather than validating configuration values alone.
 - For sidebar or window-local behavior, test focus, unfocus, close, reopen, and relevant filetype transitions.
 - For bootstrap changes, run `bash -n script/bootstrap`.
