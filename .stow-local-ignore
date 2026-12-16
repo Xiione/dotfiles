@@ -9,6 +9,7 @@
 ^script$
 ^LICENSE$
 ^COPYING$
+^AGENTS.md$
 
 # Generated local state
 ^nvim\.log$
