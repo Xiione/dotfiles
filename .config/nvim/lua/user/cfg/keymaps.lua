@@ -80,9 +80,12 @@ map("n", "<D-a>", "ggVG", { remap = true })
 -- No overwrite paste and system clipboard paste
 map("x", "<leader>p", '"_dP', silent)
 
-map("n", "<leader>y", '"+y', silent)
-map("v", "<leader>y", '"+y', silent)
+map({ "n", "x" }, "<leader>y", '"+y', silent)
+map({ "n", "x" }, "<D-c>", '"+y', silent)
 map("n", "<leader>Y", '"+Y', { remap = true })
+
+-- cut
+map("x", "<D-x>", '"+d', silent)
 
 map("n", "<leader>d", '"_d', silent)
 map("v", "<leader>d", '"_d', silent)
@@ -176,7 +179,6 @@ end)
 -- Change trackpad scroll to move window instead of cursor
 map("n", "<Up>", "<C-y>", silent)
 map("n", "<Down>", "<C-e>", silent)
--- I'm pretty sure you can't use the trackpad for left and right anyways
 map("n", "<Left>", "zh", silent)
 map("n", "<Right>", "zl", silent)
 
@@ -225,19 +227,19 @@ map("n", "<leader>.", "<Cmd>cd .<CR>")
 map("n", "L", "<Nop>", silent)
 
 -- throttle trackpad scroll spam
-local function throttled(keys, interval_ms)
-	local last = 0
-	local interval_ns = interval_ms * 1000000
-
-	return function()
-		local now = vim.uv.hrtime()
-		if now - last < interval_ns then
-			return
-		end
-		last = now
-		vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
-	end
-end
+-- local function throttled(keys, interval_ms)
+-- 	local last = 0
+-- 	local interval_ns = interval_ms * 1000000
+--
+-- 	return function()
+-- 		local now = vim.uv.hrtime()
+-- 		if now - last < interval_ns then
+-- 			return
+-- 		end
+-- 		last = now
+-- 		vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
+-- 	end
+-- end
 -- map("n", "<ScrollWheelDown>", throttled("2<C-e>", 1), silent)
 -- map("n", "<ScrollWheelUp>", throttled("2<C-y>", 1), silent)
 

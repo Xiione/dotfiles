@@ -166,6 +166,7 @@ map(mode, "<D-l>", "<Cmd>Neogurt session_prev<CR>")
 -- map(mode, "<D-m>", "<Cmd>Neogurt session_select sort=time<CR>")
 map(mode, "<D-S-r>", "<Cmd>Neogurt session_restart cmd=qa<CR>")
 
+-- neogurt doesn't intercept CMD-v
 map({ "n", "v" }, "<D-v>", '"+p', silent)
 map({ "i", "c" }, "<D-v>", paste_clipboard, silent)
 map("t", "<D-v>", "<C-\\><C-n><D-v>i", remap)
