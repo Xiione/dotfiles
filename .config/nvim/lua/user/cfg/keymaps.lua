@@ -14,8 +14,8 @@ local remap = { remap = true }
 
 -- move it here, no harm done
 map("n", "K", function()
-	vim.lsp.buf.hover({ border = utils.window_border })
-end, { noremap = true, silent = true })
+	vim.lsp.buf.hover({ border = require("user.lib.utils").window_border })
+end, { silent = true })
 
 --Remap space as leader key
 map("", "<Space>", "<Nop>", silent)
@@ -30,7 +30,7 @@ map("", "<Space>", "<Nop>", silent)
 -- Editing maps
 
 -- stole from william - delete a word at a time
-map({ "i", "c" }, "<M-BS>", "<C-w>", { remap = true })
+map({ "i", "c" }, "<M-BS>", "<C-w>", remap)
 
 -- adjustments in insert and cmd
 map({ "i", "c" }, "<C-h>", "<Left>", silent)
@@ -46,10 +46,10 @@ if default_ctrl_l.desc == ":help CTRL-L-default" then
 end
 
 map({ "n", "x" }, "j", function()
-	return vim.wo.wrap and vim.v.count == 0 and "gj" or "j"
+	return vim.wo.wrap and vim.v.count == 0 and "<Cmd>normal! gj<CR>" or "j"
 end, { expr = true, desc = "Move down a displayed line when wrapped" })
 map({ "n", "x" }, "k", function()
-	return vim.wo.wrap and vim.v.count == 0 and "gk" or "k"
+	return vim.wo.wrap and vim.v.count == 0 and "<Cmd>normal! gk<CR>" or "k"
 end, { expr = true, desc = "Move up a displayed line when wrapped" })
 
 -- Better window navigation
@@ -65,30 +65,29 @@ end, silent)
 -- Resize with arrows
 local function resize_window(command, step)
 	return function()
-		vim.cmd(("%s %+d"):format(command, step * vim.v.count1))
+		vim.cmd(("%s %+d"):format(command, step))
 	end
 end
 
-map("n", "<C-Up>", resize_window("resize", -1), silent)
-map("n", "<C-Down>", resize_window("resize", 1), silent)
-map("n", "<C-Left>", resize_window("vertical resize", -1), silent)
-map("n", "<C-Right>", resize_window("vertical resize", 1), silent)
+map("n", "<C-Up>", resize_window("resize", -vim.v.count1))
+map("n", "<C-Down>", resize_window("resize", vim.v.count1))
+map("n", "<C-Left>", resize_window("vertical resize", -vim.v.count1))
+map("n", "<C-Right>", resize_window("vertical resize", vim.v.count1))
 
 -- cmd-A select all
-map("n", "<D-a>", "ggVG", { remap = true })
+map("n", "<D-a>", "ggVG", silent)
 
 -- No overwrite paste and system clipboard paste
 map("x", "<leader>p", '"_dP', silent)
 
 map({ "n", "x" }, "<leader>y", '"+y', silent)
 map({ "n", "x" }, "<D-c>", '"+y', silent)
-map("n", "<leader>Y", '"+Y', { remap = true })
+map("n", "<leader>Y", '"+Y', remap)
 
 -- cut
 map("x", "<D-x>", '"+d', silent)
 
-map("n", "<leader>d", '"_d', silent)
-map("v", "<leader>d", '"_d', silent)
+map({ "n", "x" }, "<leader>d", '"_d', silent)
 
 -- Stay in indent mode
 map("v", "<", "<gv", silent)
@@ -145,11 +144,11 @@ map("v", "<leader>s", substitute_selection)
 -- map("t", "<C-l>", "<C-\\><C-n><C-w>l", silent)
 
 -- alt-tab between recent spaces
-map("n", "<leader><Tab>", "<C-6>", { remap = true })
+map("n", "<leader><Tab>", "<C-6>", silent)
 
-term.set_global_build_cmd("<M-c>", "make build")
-term.set_global_debug_cmd("<M-d>", "make build")
-term.set_global_term_cmd("<M-r>", "make run")
+-- term.set_global_build_cmd("<M-c>", "make build")
+-- term.set_global_debug_cmd("<M-d>", "make build")
+-- term.set_global_term_cmd("<M-r>", "make run")
 
 -- newcpprob
 map("n", "<M-o>", function()
@@ -185,6 +184,15 @@ map("n", "<Right>", "zl", silent)
 -- Add :Inspect to insert mode for weird customization case for lsp_signature
 map("i", "<C-i>", "<Cmd>Inspect<CR>", silent)
 
+-- cd root
+map("n", "<leader>.", "<Cmd>cd .<CR>")
+
+-- shadow the built-in "move to bottom of screen" command
+map("n", "L", "<Nop>", silent)
+
+-- use richer citation jump
+map("n", "<leader>gf", require("user.lib.citations").key_citation)
+
 -- ufo
 -- map("n", "zR", require("ufo").openAllFolds)
 -- map("n", "zM", require("ufo").closeAllFolds)
@@ -207,7 +215,7 @@ end) ]]
 -- end, silent)
 
 -- avante
--- map("v", "<D-i>", "<Cmd>AvanteAsk<CR><Esc><Cmd>AvanteFocus<CR>", { remap = true })
+-- map("v", "<D-i>", "<Cmd>AvanteAsk<CR><Esc><Cmd>AvanteFocus<CR>", remap)
 -- -- clear selected code
 -- map("n", "<leader>aD", "<Cmd>AvanteToggle<CR><Cmd>AvanteToggle<CR>", silent)
 -- -- lazy load avante
@@ -219,12 +227,6 @@ end) ]]
 -- map("n", "<leader>wc", function()
 -- 	require("user.lib.worktrees").new()
 -- end)
-
--- cd root
-map("n", "<leader>.", "<Cmd>cd .<CR>")
-
--- shadow the built-in "move to bottom of screen" command
-map("n", "L", "<Nop>", silent)
 
 -- throttle trackpad scroll spam
 -- local function throttled(keys, interval_ms)
