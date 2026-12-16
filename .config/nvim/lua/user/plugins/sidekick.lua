@@ -1,6 +1,7 @@
 local uv = vim.uv
 local rendezvous_dir = vim.fn.stdpath("state") .. "/sidekick/rendezvous"
 local citation_click_ns = vim.api.nvim_create_namespace("UserSidekickCitationClick")
+local citation_wrap_limit = 7
 
 local citation_suffix_tags = {
 	SidekickLocCol = true,
@@ -169,10 +170,80 @@ local function join_citation_rows(rows, top, bottom, clicked, space_mask)
 	return joined, offset
 end
 
+local function find_diff_path_start(text)
+	local branch = text:match("^└%s*()")
+	if branch then
+		return branch
+	end
+	-- The terminal filter can replace the leading glyph.
+	local verb, rest = text:match("^[^%w]*(%a+)(.*)$")
+	if (verb == "Edited" or verb == "Added" or verb == "Deleted") and (rest == "" or rest:match("^%s")) then
+		return #text - #rest + #rest:match("^%s*") + 1
+	end
+end
+
+local function parse_diff_line_number(text)
+	-- Codex indents the gutter four cells and displays a space as the context sign.
+	return tonumber(text:match("^    %s*(%d+) [ +%-]") or text:match("^    %s*(%d+)%s*$"))
+end
+
+local function resolve_diff_citation(header, column, line, cwd)
+	local first = find_diff_path_start(header)
+	local summary = header:match("()%(%+%d+%s+%-%d+%)$")
+	if not first or not summary then
+		return
+	end
+	local path = vim.trim(header:sub(first, summary - 1))
+	local after = first + #path
+	if column < first or column >= after or path:find("%c") or path:find("://", 1, true) then
+		return
+	end
+	local resolved_path = resolve_citation_path(path, cwd)
+	local moved_to = path:match("^.+ → (.+)$") or path:match("^.+  (.+)$")
+	if not resolved_path and moved_to then
+		resolved_path = resolve_citation_path(moved_to, cwd)
+	end
+	if resolved_path then
+		return { path = resolved_path, line = line, first_byte = first, after_byte = after }
+	end
+end
+
+local function find_diff_citation(rows, trimmed, clicked, column, cwd)
+	local top = clicked
+	while
+		top > 1
+		and trimmed[top] ~= ""
+		and not find_diff_path_start(trimmed[top])
+		and not parse_diff_line_number(rows[top])
+	do
+		top = top - 1
+	end
+	if not find_diff_path_start(trimmed[top]) then
+		return
+	end
+
+	for bottom = clicked, math.min(#rows - 1, top + citation_wrap_limit) do
+		if trimmed[bottom] == "" or (bottom > top and find_diff_path_start(trimmed[bottom])) then
+			return
+		end
+		local line = parse_diff_line_number(rows[bottom + 1])
+		if line then
+			-- The first displayed gutter differs between the compact and expanded views.
+			for space_mask = 0, 2 ^ (bottom - top) - 1 do
+				local header, offset = join_citation_rows(trimmed, top, bottom, clicked, space_mask)
+				local citation = resolve_diff_citation(header, offset + column, line, cwd)
+				if citation then
+					return citation, top, bottom, space_mask
+				end
+			end
+			return
+		end
+	end
+end
+
 local function find_clicked_citation(terminal, row, column)
-	local wrap_limit = 7
-	local start = math.max(0, row - 1 - wrap_limit)
-	local rows = vim.api.nvim_buf_get_lines(terminal.buf, start, row + wrap_limit, false)
+	local start = math.max(0, row - 1 - citation_wrap_limit)
+	local rows = vim.api.nvim_buf_get_lines(terminal.buf, start, row + citation_wrap_limit + 1, false)
 	local clicked = row - start
 	local trimmed = vim.tbl_map(vim.trim, rows)
 	local text = trimmed[clicked]
@@ -207,6 +278,10 @@ local function find_clicked_citation(terminal, row, column)
 	end
 
 	local cwd = terminal.cwd
+	local diff, top, bottom, space_mask = find_diff_citation(rows, trimmed, clicked, column, cwd)
+	if diff then
+		return record_source_spans(diff, top, bottom, space_mask)
+	end
 	local citation = find_delimited_citation(text, column, cwd)
 	if citation then
 		return record_source_spans(citation, clicked, clicked, 0)
@@ -231,7 +306,7 @@ local function find_clicked_citation(terminal, row, column)
 		last = last + 1
 	end
 
-	for extra = 1, math.min(wrap_limit, last - first) do
+	for extra = 1, math.min(citation_wrap_limit, last - first) do
 		for top = math.max(first, clicked - extra), math.min(clicked, last - extra) do
 			local bottom = top + extra
 			local join_count = 2 ^ extra

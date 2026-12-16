@@ -23,7 +23,7 @@ RESIZE_INTERVAL = 0.1
 GLYPH_REPLACEMENTS = {
     "•".encode(): "".encode(),
     "◦".encode(): "".encode(),
-    "›".encode(): "".encode(),  # Match the Neovim fold chevron.
+    "›".encode(): "".encode(),
     "‹".encode(): "".encode(),
     "✔".encode(): "".encode(),
     "↳".encode(): "󰘍".encode(),
