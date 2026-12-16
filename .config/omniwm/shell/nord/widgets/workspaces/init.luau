@@ -176,13 +176,13 @@ end
 local function windowHelp(item: BarItem, bar: Bar): string
 	local text
 	if item.count > 1 then
-		text = item.floating and omniwm.l10n("%@, %lld floating windows", item.name, item.count)
-			or omniwm.l10n("%@, %lld windows", item.name, item.count)
+		text = item.floating and string.format("%s, %d floating windows", item.name, item.count)
+			or string.format("%s, %d windows", item.name, item.count)
 	else
-		text = item.floating and omniwm.l10n("%@ floating window", item.name) or omniwm.l10n("%@ window", item.name)
+		text = item.floating and item.name .. " floating window" or item.name .. " window"
 	end
 	if bar.badges ~= "off" and item.badge ~= "" then
-		text ..= ", " .. omniwm.l10n("%@ notification badge: %@", item.name, item.badge)
+		text ..= ", " .. string.format("%s notification badge: %s", item.name, item.badge)
 	end
 	return text
 end
@@ -368,7 +368,7 @@ local function marker(ctx: Context, workspace: BarWorkspace, style: BarStyle, m:
 			else labelColor(style, focused),
 		maxWidth = m.vertical and m.item - 2 or nil,
 		target = "workspace " .. workspace.id,
-		help = omniwm.l10n("Focus workspace %@", workspace.name),
+		help = "Focus workspace " .. workspace.name,
 	})
 	if utf8.len(workspace.name) <= 2 then
 		return ui.stack({
@@ -451,7 +451,7 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 		mark, markWidth = marker(ctx, workspace, style, m, occupied)
 		if mark.target == nil and not (mark[1] and mark[1].target) then
 			mark.target = "workspace " .. workspace.id
-			mark.help = omniwm.l10n("Focus workspace %@", workspace.name)
+			mark.help = "Focus workspace " .. workspace.name
 		end
 		children[#children + 1] = mark
 		sizes[#children] = extent(mark, m.vertical) or false
@@ -553,7 +553,7 @@ local function hiddenBadge()
 		borderWidth = 1,
 		ui.box({ w = 3, h = 1 }),
 		look.glyph({ name = "eye.slash.fill", size = 11, weight = "semibold", color = "foreground" }),
-		look.text({ text = omniwm.l10n("App hidden"), size = 11, weight = "semibold", color = "foreground" }),
+		look.text({ text = "App hidden", size = 11, weight = "semibold", color = "foreground" }),
 		ui.box({ w = 3, h = 1 }),
 	})
 end
@@ -646,7 +646,7 @@ function popout(ctx: Context)
 		end
 		row.key = window.id
 		row.onClick = "window focus " .. window.id
-		row.help = window.hidden and omniwm.l10n("Unhide and focus %@", title) or omniwm.l10n("Focus %@", title)
+		row.help = window.hidden and "Unhide and focus " .. title or "Focus " .. title
 		rows[#rows + 1] = ui.row(row)
 	end
 	local header = {
@@ -654,7 +654,7 @@ function popout(ctx: Context)
 		gap = 8,
 		look.text({ text = item.name, size = 14, weight = "semibold", maxWidth = width - 60 }),
 		ui.box({ grow = 1, h = 1 }),
-		look.button("xmark", ui.popout, { help = omniwm.l10n("Close") }),
+		look.button("xmark", ui.popout, { help = "Close" }),
 	}
 	if look.pickerHeader then
 		look.pickerHeader(header, item)

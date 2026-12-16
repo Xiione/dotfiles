@@ -51,7 +51,7 @@ return {
 				showFloatingWindows = true,
 				solidBlackBackground = true,
 				systemStatsButton = true,
-				windowLevel = "normal",
+				windowLevel = "popup",
 			},
 		},
 	},

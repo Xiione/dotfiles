@@ -42,7 +42,7 @@ function popout(ctx: Context)
 		return ui.stack({
 			w = 140,
 			h = cell + 4,
-			look.text({ text = omniwm.l10n("No hidden items"), style = "small", color = "secondaryForeground" }),
+			look.text({ text = "No hidden items", style = "small", color = "secondaryForeground" }),
 		})
 	end
 	local vertical = hidden.vertical

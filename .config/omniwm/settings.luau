@@ -118,7 +118,7 @@ local settings: OmniWMSettings = {
         terminalColors = "palette",
     },
     appearance = {
-        tabRailAppIcons = false,
+        tabRailAppIcons = true,
     },
     borders = {
         color = {

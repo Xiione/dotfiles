@@ -12,7 +12,7 @@ function render(ctx: Context)
 	local menu = button.render(ctx, {
 		symbol = "omniwm",
 		action = "menu apple",
-		help = omniwm.l10n("Apple Menu"),
+		help = "Apple Menu",
 	})
 	menu.onRightClick = ui.popout
 	return menu
@@ -25,7 +25,7 @@ function popout(ctx: Context)
 		gap = 0,
 		radius = 14,
 		material = "regular",
-		actions.row("slider.horizontal.3", omniwm.l10n("OmniWM Controls…"), "shell menu", width),
-		actions.row("menubar.rectangle", omniwm.l10n("Menu Bar Items…"), "hidden-bar panel", width),
+		actions.row("slider.horizontal.3", "OmniWM Controls…", "shell menu", width),
+		actions.row("menubar.rectangle", "Menu Bar Items…", "hidden-bar panel", width),
 	})
 end
