@@ -83,6 +83,25 @@ local function select_scratch()
 	})
 end
 
+local function hide_on_win_leave(float)
+	local win = float.win
+	vim.api.nvim_create_autocmd("WinLeave", {
+		group = float.augroup,
+		buffer = float.buf,
+		callback = function()
+			if vim.api.nvim_get_current_win() ~= win then
+				return
+			end
+			-- Let the window switch finish before hiding the float.
+			vim.schedule(function()
+				if float.win == win and float:valid() and vim.api.nvim_get_current_win() ~= win then
+					float:hide()
+				end
+			end)
+		end,
+	})
+end
+
 local function build_lazygit_edit_command(path_template, line_template)
 	local script = vim.fn.stdpath("config") .. "/lua/user/lib/lazygit_edit.lua"
 	local command = "nvim -u NONE -i NONE -l " .. vim.fn.shellescape(script) .. ' "$NVIM" ' .. path_template
@@ -416,6 +435,7 @@ return {
 			},
 			win = {
 				border = "solid",
+				on_win = hide_on_win_leave,
 				keys = {
 					["<C-q>"] = { "hide", mode = { "n", "t" } },
 				},
@@ -466,6 +486,7 @@ return {
 			root = scratch.root,
 			autowrite = true,
 			win = {
+				on_win = hide_on_win_leave,
 				bo = {
 					undofile = false,
 				},
