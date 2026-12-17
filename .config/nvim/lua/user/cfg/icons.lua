@@ -46,7 +46,7 @@ return {
 	lsp_kind = {
 		Text = "",
 		Method = "",
-		Function = "",
+		Function = "󰊕",
 		Constructor = "",
 		Field = "",
 		Variable = "",
@@ -61,7 +61,7 @@ return {
 		Snippet = "",
 		Color = "",
 		File = "",
-		Reference = "",
+		Reference = "",
 		Folder = "",
 		EnumMember = "",
 		Constant = "",

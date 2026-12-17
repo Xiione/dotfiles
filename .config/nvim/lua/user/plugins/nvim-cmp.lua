@@ -86,16 +86,20 @@ return {
 						item.icon = icons.completion.visible_buffer
 					elseif entry.source.name == "spell" then
 						item.icon = icons.completion.spell
+					elseif entry.source.name == "nvim_lsp_signature_help" then
+						item.icon = ""
 					end
 					return item
 				end,
 			},
 			sources = {
-				{ name = "nvim_lsp" },
 				{ name = "nvim_lsp_signature_help" },
+				{ name = "nvim_lsp" },
+				{ name = "lazydev" },
+				{ name = "nvim_lua", group_index = 1 },
 				{ name = "vimtex" },
 				{ name = "math_buffer" },
-				{ name = "nvim_lua" },
+				{ name = "path" },
 				{ name = "luasnip" },
 				{
 					name = "spell",
@@ -109,6 +113,7 @@ return {
 				},
 				{
 					name = "buffer",
+					group_index = 1,
 					entry_filter = has_change,
 					option = {
 						get_bufnrs = function()
@@ -121,6 +126,7 @@ return {
 				},
 				{
 					name = "visible_buffer",
+					group_index = 1,
 					entry_filter = function(entry, ctx)
 						if not has_change(entry, ctx) then
 							return false
@@ -152,7 +158,6 @@ return {
 						end,
 					},
 				},
-				{ name = "path" },
 			},
 			sorting = {
 				comparators = {
