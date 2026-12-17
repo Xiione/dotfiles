@@ -35,8 +35,46 @@ map({ "i", "c" }, "<M-BS>", "<C-w>", remap)
 -- adjustments in insert and cmd
 map({ "i", "c" }, "<C-h>", "<Left>", silent)
 map({ "i", "c" }, "<C-l>", "<Right>", silent)
-map("i", "<M-Left>", "<C-Left>", silent)
-map("i", "<M-Right>", "<C-Right>", silent)
+
+-- Use 'iskeyword'. Treat punctuation runs as stops and step over a single separator attached to a word.
+-- kind of doing too much but robust is robust
+local word_separator = [[\%(\%(\k\|\s\)\@!.\)]]
+local next_word_pattern = word_separator .. [[\?\k\+\|]] .. word_separator .. [[\+]]
+local previous_word_pattern = [[\%(\k\+]] .. word_separator .. [[\?\|]] .. word_separator .. [[\+\)\s*$]]
+
+local function move_insert_word(is_forward)
+	local cursor = vim.api.nvim_win_get_cursor(0)
+	local row, col = cursor[1], cursor[2]
+	local line = vim.api.nvim_get_current_line()
+	if (is_forward and col == #line) or (not is_forward and col == 0) then
+		local adjacent_row = row + (is_forward and 1 or -1)
+		if adjacent_row < 1 or adjacent_row > vim.api.nvim_buf_line_count(0) then
+			return ""
+		end
+		row = adjacent_row
+		line = vim.fn.getline(row)
+		col = is_forward and 0 or #line
+	end
+
+	local target_col = is_forward and vim.fn.matchend(line, next_word_pattern, col)
+		or vim.fn.match(line:sub(1, col), previous_word_pattern)
+	if target_col < 0 then
+		target_col = is_forward and #line or 0
+	end
+	if row == cursor[1] and target_col == cursor[2] then
+		return ""
+	end
+
+	-- Keep the undo break of an Insert-mode arrow and move directly by byte column.
+	return ("<C-g>u<Cmd>call cursor(%d, %d)<CR>"):format(row, target_col + 1)
+end
+
+map("i", "<M-Left>", function()
+	return move_insert_word(false)
+end, { expr = true, desc = "Move to word start" })
+map("i", "<M-Right>", function()
+	return move_insert_word(true)
+end, { expr = true, desc = "Move to word end" })
 map("i", "<M-Up>", "<Up>", silent)
 map("i", "<M-Down>", "<Down>", silent)
 
