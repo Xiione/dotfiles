@@ -203,3 +203,6 @@ vim.g.neogurt_on_quit = function()
 	-- quit the session running this callback last because a successful :qa disconnects it
 	return cmd("session_vim_cmd", { id = current.id, cmd = "qa" }) ~= nil
 end
+
+-- kitty and etc usually set this
+vim.env.COLORTERM = "truecolor"
