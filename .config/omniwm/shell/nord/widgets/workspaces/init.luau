@@ -21,6 +21,7 @@ type Metrics = {
 	capsule: boolean,
 	indicator: string,
 	compact: boolean,
+	hideInactiveIcons: boolean,
 	occupiedBackground: boolean,
 	showColumnGroups: boolean,
 	markerAlways: boolean,
@@ -50,6 +51,7 @@ local function metrics(ctx: Context, style: BarStyle, settings): Metrics
 		capsule = capsule,
 		indicator = indicator,
 		compact = settings.compact == true,
+		hideInactiveIcons = settings.hideInactiveIcons == true,
 		occupiedBackground = settings.occupiedBackground == true,
 		showColumnGroups = settings.showColumnGroups == true,
 		markerAlways = false,
@@ -430,7 +432,7 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 	local sizes = { edge }
 	local tiled, floating = {}, {}
 	local columns: { [number]: number }? = nil
-	if not m.compact then
+	if not m.compact and (workspace.focused or not m.hideInactiveIcons) then
 		for _, item in ipairs(workspace.windows) do
 			if item.floating then
 				floating[#floating + 1] = windowIcon(item, workspace, bar, m, 0)
