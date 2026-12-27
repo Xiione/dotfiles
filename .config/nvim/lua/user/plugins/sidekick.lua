@@ -212,14 +212,21 @@ return {
 		{
 			"<C-.>",
 			function()
-				require("user.lib.sidebars").open("sidekick", true)
-				require("sidekick.cli").focus("codex")
+				require("user.lib.sidebars").open("autolith", true)
+				require("sidekick.cli").focus("autolith")
 			end,
 			mode = { "n", "t", "i" },
-			desc = "Focus Codex",
+			desc = "Focus Autolith",
 		},
 		{
 			"<leader>aa",
+			function()
+				require("user.lib.sidebars").toggle("autolith")
+			end,
+			desc = "Toggle Autolith",
+		},
+		{
+			"<leader>aC",
 			function()
 				require("user.lib.sidebars").toggle("sidekick")
 			end,
@@ -228,42 +235,50 @@ return {
 		{
 			"<leader>a?",
 			function()
-				require("sidekick.cli").select({ filter = { name = "codex" } })
+				require("sidekick.cli").select({
+					filter = { name = "autolith" },
+					cb = function(state)
+						if state then
+							require("user.lib.sidebars").open("autolith", true)
+							require("sidekick.cli.state").attach(state, { show = true })
+						end
+					end,
+				})
 			end,
-			desc = "Select Codex session",
+			desc = "Select Autolith session",
 		},
 		{
 			"<leader>ad",
 			function()
-				require("sidekick.cli").close("codex")
+				require("sidekick.cli").close("autolith")
 			end,
-			desc = "Detach a Codex session",
+			desc = "Detach an Autolith session",
 		},
 		{
 			"<leader>at",
 			function()
-				require("user.lib.sidebars").open("sidekick", true)
-				require("sidekick.cli").send({ name = "codex", msg = "{this}" })
+				require("user.lib.sidebars").open("autolith", true)
+				require("sidekick.cli").send({ name = "autolith", msg = "{this}" })
 			end,
 			mode = { "x", "n" },
-			desc = "Send this to Codex",
+			desc = "Send this to Autolith",
 		},
 		{
 			"<leader>ac",
 			function()
-				require("user.lib.sidebars").open("sidekick", true)
-				require("sidekick.cli").send({ name = "codex", msg = "{file}" })
+				require("user.lib.sidebars").open("autolith", true)
+				require("sidekick.cli").send({ name = "autolith", msg = "{file}" })
 			end,
-			desc = "Send file to Codex",
+			desc = "Send file to Autolith",
 		},
 		-- {
 		-- 	"<D-i>",
 		-- 	function()
-		-- 		require("user.lib.sidebars").open("sidekick", true)
-		-- 		require("sidekick.cli").send({ name = "codex", msg = "{selection}" })
+		-- 		require("user.lib.sidebars").open("autolith", true)
+		-- 		require("sidekick.cli").send({ name = "autolith", msg = "{selection}" })
 		-- 	end,
 		-- 	mode = "x",
-		-- 	desc = "Send visual selection to Codex",
+		-- 	desc = "Send visual selection to Autolith",
 		-- },
 		{
 			"<leader>ap",
@@ -271,19 +286,19 @@ return {
 				local cli = require("sidekick.cli")
 				cli.prompt(function(_, text)
 					if text then
-						require("user.lib.sidebars").open("sidekick", true)
-						cli.send({ name = "codex", text = text })
+						require("user.lib.sidebars").open("autolith", true)
+						cli.send({ name = "autolith", text = text })
 					end
 				end)
 			end,
 			mode = { "n", "x" },
-			desc = "Select prompt for Codex",
+			desc = "Select prompt for Autolith",
 		},
 		{
 			"<leader>ak",
 			function()
 				require("sidekick.cli").select({
-					filter = { name = "codex", started = true },
+					filter = { name = "autolith", started = true },
 					cb = function(state)
 						local session = state and state.session
 						local name = session and session.mux_session
@@ -293,18 +308,21 @@ return {
 							return
 						end
 
-						Snacks.picker.util.confirm(("Kill Codex session in %s?"):format(session.cwd), function()
+						Snacks.picker.util.confirm(("Kill Autolith session in %s?"):format(session.cwd), function()
 							vim.system({ "zellij", "kill-session", name })
 						end)
 					end,
 				})
 			end,
-			desc = "Kill Codex session",
+			desc = "Kill Autolith session",
 		},
 	},
 	opts = {
 		cli = {
 			tools = {
+				autolith = {
+					cmd = { vim.fn.expand("~/.local/bin/autolith") },
+				},
 				codex = {
 					cmd = { vim.fn.expand("~/.codex/bin/codex-terminal-filter") },
 					is_proc = "\\<codex\\>\\|\\<codex-terminal-filter\\>",

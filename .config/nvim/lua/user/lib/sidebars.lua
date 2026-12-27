@@ -97,6 +97,22 @@ local function current_tab_has_filetype(filetype)
 	return false
 end
 
+local function sidekick_sidebar(tool)
+	return {
+		exclusive = false,
+		is_right_side = true,
+		toggle = function()
+			require("sidekick.cli").toggle(tool)
+		end,
+		open = function()
+			require("sidekick.cli").show(tool)
+		end,
+		close = function()
+			require("sidekick.cli").hide({ name = tool, all = true })
+		end,
+	}
+end
+
 M.sidebar_functions = {
 	dapui = {
 		exclusive = true,
@@ -219,19 +235,8 @@ M.sidebar_functions = {
 			end
 		end,
 	},
-	sidekick = {
-		exclusive = false,
-		is_right_side = true,
-		toggle = function()
-			require("sidekick.cli").toggle("codex")
-		end,
-		open = function()
-			require("sidekick.cli").show("codex")
-		end,
-		close = function()
-			require("sidekick.cli").hide("codex")
-		end,
-	},
+	sidekick = sidekick_sidebar("codex"),
+	autolith = sidekick_sidebar("autolith"),
 }
 
 M.toggle = function(sidebar, dry)

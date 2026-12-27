@@ -37,7 +37,7 @@ local function install_help_border()
 	help._user_solid_border = true
 end
 
-local function send_nodes_to_codex(nodes)
+local function send_nodes_to_autolith(nodes)
 	if #nodes == 0 then
 		return
 	end
@@ -50,9 +50,9 @@ local function send_nodes_to_codex(nodes)
 		line[#line + 1] = { " " }
 	end
 
-	require("user.lib.sidebars").open("sidekick", true)
+	require("user.lib.sidebars").open("autolith", true)
 	require("nvim-tree.api").marks.clear()
-	require("sidekick.cli").send({ name = "codex", text = { line } })
+	require("sidekick.cli").send({ name = "autolith", text = { line } })
 end
 
 local function open_pdf_in_sioyek()
@@ -230,12 +230,12 @@ return {
 			vim.keymap.set("n", ".", api.node.run.cmd, opts("Run Command"))
 			vim.keymap.set("n", "-", api.tree.change_root_to_parent, opts("Up"))
 			vim.keymap.set("n", "<leader>ac", function()
-				send_nodes_to_codex({ api.tree.get_node_under_cursor() })
-			end, opts("Send Node to Codex"))
+				send_nodes_to_autolith({ api.tree.get_node_under_cursor() })
+			end, opts("Send Node to Autolith"))
 			vim.keymap.set({ "n", "x" }, "<leader>at", function()
 				local nodes = api.marks.list()
-				send_nodes_to_codex(#nodes > 0 and nodes or { api.tree.get_node_under_cursor() })
-			end, opts("Send Bookmarks or Current Node to Codex"))
+				send_nodes_to_autolith(#nodes > 0 and nodes or { api.tree.get_node_under_cursor() })
+			end, opts("Send Bookmarks or Current Node to Autolith"))
 			vim.keymap.set("n", "a", api.fs.create, opts("Create"))
 			vim.keymap.set("n", "bmv", api.marks.bulk.move, opts("Move Bookmarked"))
 			vim.keymap.set("n", "B", api.tree.toggle_no_buffer_filter, opts("Toggle No Buffer"))
