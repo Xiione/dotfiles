@@ -46,6 +46,9 @@ vim.g.neogurt_cmd("option_set", {
 
 	macos_option_is_meta = "both",
 	cursor_idle_time = 10,
+	cursor_animate_in_insert_mode = false,
+	cursor_animate_in_terminal_mode = false,
+
 	scroll_speed = 1,
 
 	bg_color = tonumber(colors.nord17:sub(2), 16),
