@@ -167,7 +167,7 @@ map(mode, "<D-0>", "<Cmd>Neogurt font_size_reset all=false<CR>")
 -- session mappings
 map(mode, "<D-l>", "<Cmd>Neogurt session_prev<CR>")
 -- map(mode, "<D-m>", "<Cmd>Neogurt session_select sort=time<CR>")
-map(mode, "<D-S-r>", "<Cmd>Neogurt session_restart cmd=qa<CR>")
+map(mode, "<D-S-r>", "<Cmd>Neogurt session_restart cmd=qa curr_dir=true<CR>")
 
 -- neogurt doesn't intercept CMD-v
 map({ "n", "v" }, "<D-v>", '"+p', silent)

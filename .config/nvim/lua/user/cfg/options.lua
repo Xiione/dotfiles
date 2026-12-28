@@ -58,7 +58,7 @@ vim.opt.incsearch = true
 vim.opt.colorcolumn = ""
 vim.opt.autoindent = true
 vim.opt.mousemoveevent = false
-vim.opt.sessionoptions = "buffers,curdir,folds,help,winsize"
+vim.opt.sessionoptions = "buffers,curdir,folds,help,tabpages,winsize"
 vim.opt.spell = true
 
 -- ufo
