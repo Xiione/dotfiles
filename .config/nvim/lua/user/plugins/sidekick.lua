@@ -38,6 +38,24 @@ local function format_vim_citations(text)
 	return table.concat(lines, "\n")
 end
 
+local function paste_clipboard(term)
+	if term.tool.name == "autolith" and term.job and vim.fn.executable("pngpaste") == 1 then
+		local path = vim.fn.tempname() .. ".png"
+		local result = vim.system({ "pngpaste", path }, { timeout = 2000 }):wait()
+		if result.code == 0 then
+			-- Use Autolith's literal paste without relying on bracketed paste passthrough.
+			vim.api.nvim_chan_send(term.job, "\22" .. path)
+			return
+		end
+		uv.fs_unlink(path)
+	end
+
+	local text = vim.fn.getreg("+")
+	if text ~= "" then
+		vim.api.nvim_paste(text, true, -1)
+	end
+end
+
 local function register_citation_click()
 	local modes = { "n", "t", "x" }
 	for _, key in ipairs({ "<C-LeftMouse>", "<C-M-LeftMouse>" }) do
@@ -364,6 +382,8 @@ return {
 				},
 				keys = {
 					hide_n = false,
+					-- Sidekick serializes tool configs into a buffer variable, so keep the callback here.
+					paste_clipboard = { "<D-v>", paste_clipboard, mode = "t", desc = "Paste clipboard" },
 					toggleterm = { "<C-]>", toggle_term_from_sidekick, mode = "t", desc = "Toggle Terminal" },
 					scroll_down = { "<C-d>", "<C-d>", mode = "n", desc = "Scroll down half a page" },
 					scroll_up = { "<C-u>", "<C-u>", mode = "n", desc = "Scroll up half a page" },
