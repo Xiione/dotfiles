@@ -383,6 +383,36 @@ local function open_citation(citation, is_block_click)
 	return true
 end
 
+-- Called by Autolith with a decoded local path and optional Markdown fragment.
+function M.open_file_link(path, fragment)
+	vim.schedule(function()
+		local citation
+		if fragment == "" then
+			-- Give literal filenames containing colons precedence over locators.
+			citation = resolve_citation_path(path, vim.fn.getcwd()) and { path = path, line = 1 }
+				or resolve_citation(path, vim.fn.getcwd(), 1)
+		else
+			-- #L10C2-L12C3 and #L10:C2-L12:C3 use the same coordinates.
+			local location = fragment:gsub("(L%d+)C", "%1:C")
+			if location:match("^L%d[%d:CL%-]*$") then
+				citation = resolve_citation(path .. ":" .. location, vim.fn.getcwd(), 1)
+			end
+			if not citation and resolve_citation_path(path, vim.fn.getcwd()) then
+				citation = { path = path, line = 1 }
+			end
+		end
+		if not citation then
+			vim.notify("Citation file not found: " .. path, vim.log.levels.WARN)
+			return
+		end
+		local ok, err = pcall(open_citation, citation, false)
+		if not ok then
+			vim.notify("Could not open citation: " .. tostring(err), vim.log.levels.ERROR)
+		end
+	end)
+	return 1
+end
+
 local open_citation_with_flash = vim.schedule_wrap(function(buf, citation, is_block_click)
 	local clear_flash = flash_citation(buf, citation.spans)
 	if clear_flash then

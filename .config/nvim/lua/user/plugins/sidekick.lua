@@ -98,9 +98,11 @@ local function register_terminal_refresh()
 	})
 end
 
-local function codex_session(event)
+local function rendezvous_session(event)
 	local id = event.data and event.data.id
-	return type(id) == "string" and id:match("^terminal: (codex [%da-f]+)$") or nil
+	return type(id) == "string"
+			and (id:match("^terminal: (codex [%da-f]+)$") or id:match("^terminal: (autolith [%da-f]+)$"))
+		or nil
 end
 
 local function rendezvous_path(session)
@@ -118,14 +120,14 @@ local function read_rendezvous(path)
 	return ok and rendezvous or nil
 end
 
-local function register_codex_host(event)
-	local session = codex_session(event)
+local function register_host(event)
+	local session = rendezvous_session(event)
 	if not session or vim.v.servername == "" then
 		return
 	end
 
 	local session_state = require("sidekick.util").get_state(session)
-	if not session_state or session_state.tool ~= "codex" then
+	if not session_state or session_state.tool ~= session:match("^%S+") then
 		return
 	end
 
@@ -140,18 +142,18 @@ local function register_codex_host(event)
 		cwd = session_state.cwd,
 	})
 	if vim.fn.writefile({ rendezvous }, temp_path, "b") ~= 0 then
-		vim.notify("Failed to write Codex Neovim rendezvous", vim.log.levels.ERROR)
+		vim.notify("Failed to write Sidekick Neovim rendezvous", vim.log.levels.ERROR)
 		return
 	end
 	local renamed, err = uv.fs_rename(temp_path, path)
 	if not renamed then
 		uv.fs_unlink(temp_path)
-		vim.notify("Failed to publish Codex Neovim rendezvous: " .. tostring(err), vim.log.levels.ERROR)
+		vim.notify("Failed to publish Sidekick Neovim rendezvous: " .. tostring(err), vim.log.levels.ERROR)
 	end
 end
 
-local function remove_codex_host(event)
-	local session = codex_session(event)
+local function remove_host(event)
+	local session = rendezvous_session(event)
 	if not session then
 		return
 	end
@@ -172,7 +174,7 @@ local function remove_owned_hosts()
 		if not name then
 			break
 		end
-		if kind == "file" and name:match("^codex [%da-f]+%.json$") then
+		if kind == "file" and (name:match("^codex [%da-f]+%.json$") or name:match("^autolith [%da-f]+%.json$")) then
 			local path = rendezvous_dir .. "/" .. name
 			local rendezvous = read_rendezvous(path)
 			if rendezvous and rendezvous.server == vim.v.servername then
@@ -417,12 +419,12 @@ return {
 		vim.api.nvim_create_autocmd("User", {
 			group = group,
 			pattern = "SidekickCliAttach",
-			callback = register_codex_host,
+			callback = register_host,
 		})
 		vim.api.nvim_create_autocmd("User", {
 			group = group,
 			pattern = "SidekickCliDetach",
-			callback = remove_codex_host,
+			callback = remove_host,
 		})
 		vim.api.nvim_create_autocmd("VimLeavePre", {
 			group = group,
