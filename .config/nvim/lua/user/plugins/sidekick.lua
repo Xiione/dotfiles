@@ -194,6 +194,30 @@ local function focus_codex(args)
 	})
 end
 
+local function toggle_term_from_sidekick()
+	local origin = vim.api.nvim_get_current_win()
+	local buf = vim.api.nvim_get_current_buf()
+	vim.cmd.ToggleTerm()
+
+	local term_win = vim.api.nvim_get_current_win()
+	if term_win == origin or vim.bo.filetype ~= "toggleterm" then
+		return
+	end
+
+	vim.api.nvim_create_autocmd("WinClosed", {
+		pattern = tostring(term_win),
+		once = true,
+		callback = function()
+			-- ToggleTerm stops insert mode after closing its window.
+			vim.schedule(function()
+				if vim.api.nvim_get_current_win() == origin and vim.api.nvim_get_current_buf() == buf then
+					vim.cmd.startinsert()
+				end
+			end)
+		end,
+	})
+end
+
 return {
 	"folke/sidekick.nvim",
 	lazy = false,
@@ -339,6 +363,7 @@ return {
 				},
 				keys = {
 					hide_n = false,
+					toggleterm = { "<C-]>", toggle_term_from_sidekick, mode = "t", desc = "Toggle Terminal" },
 					scroll_down = { "<C-d>", "<C-d>", mode = "n", desc = "Scroll down half a page" },
 					scroll_up = { "<C-u>", "<C-u>", mode = "n", desc = "Scroll up half a page" },
 					-- nav_right = {
