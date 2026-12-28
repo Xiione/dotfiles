@@ -222,8 +222,8 @@
 (setf (gethash "Shift-Up" *terminal-key-events*) :shift-up
       (gethash "Shift-Down" *terminal-key-events*) :shift-down)
 
-(defun local-cycle-effort (view step)
-  "Move STEP levels through the current model's supported reasoning efforts."
+(defun local-step-effort (view step)
+  "Move STEP levels through the current model's supported reasoning efforts, stopping at either end."
   (handler-case
       (let* ((settings (getf (channel-subscription-call view :settings) :items))
              (record (find "reasoning-effort" settings
@@ -232,9 +232,11 @@
              (current (getf record :value))
              (index (position current options :test #'equal)))
         (when options
-          (let ((effort (nth (mod (+ (or index (if (plusp step) -1 0)) step)
-                                  (length options))
-                             options)))
+          (let* ((last-index (1- (length options)))
+                 (next-index (if index
+                                 (max 0 (min last-index (+ index step)))
+                                 (if (plusp step) 0 last-index)))
+                 (effort (nth next-index options)))
             (unless (equal effort current)
               (channel-subscription-call view :invoke :operation "effort"
                                          :arguments (list effort))))))
@@ -244,11 +246,11 @@
 
 (defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-up)))
   (unless (terminal-ui-boot-divert-event ui event)
-    (local-cycle-effort view 1)))
+    (local-step-effort view 1)))
 
 (defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-down)))
   (unless (terminal-ui-boot-divert-event ui event)
-    (local-cycle-effort view -1)))
+    (local-step-effort view -1)))
 
-(setkey :effort-up '("Shift-Up" . "Cycle to the next reasoning effort.")
-        :effort-down '("Shift-Down" . "Cycle to the previous reasoning effort."))
+(setkey :effort-up '("Shift-Up" . "Raise reasoning effort.")
+        :effort-down '("Shift-Down" . "Lower reasoning effort."))
