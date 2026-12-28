@@ -129,8 +129,10 @@ return {
 				return false
 			end
 
-			local buf = vim.api.nvim_win_get_buf(statusline_window())
-			return vim.bo[buf].filetype ~= "sidekick_terminal" or vim.api.nvim_get_mode().mode ~= "t"
+			local win = statusline_window()
+			local buf = vim.api.nvim_win_get_buf(win)
+			return vim.bo[buf].filetype ~= "sidekick_terminal"
+				or (not vim.w[win].sidekick_resuming_terminal and vim.api.nvim_get_mode().mode ~= "t")
 		end
 
 		local function is_regular_statusline()
