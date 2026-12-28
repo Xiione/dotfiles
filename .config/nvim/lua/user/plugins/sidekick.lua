@@ -25,12 +25,20 @@ local function format_vim_citations(text)
 					suffix[#suffix + 1] = line[index][1]
 					index = index + 1
 				end
-				local location = table.concat(suffix)
-				local same_line = location:match("^%s*:L(%d+):C%d+%-C%d+$")
-				if same_line then
-					location = location:gsub("%-C", "-" .. same_line .. ":C", 1)
+				local suffix_text = table.concat(suffix)
+				local location = suffix_text:match("^%s*:(.+)$")
+				local row, col, end_row, end_col
+				if location then
+					row, col, end_row, end_col = citations.parse_location(location)
 				end
-				parts[#parts + 1] = location:gsub("^%s*:L", ":"):gsub(":C", ":"):gsub("%-L", "-")
+				if row then
+					parts[#parts + 1] = ":" .. row .. (col and ":" .. col or "")
+					if end_row then
+						parts[#parts + 1] = "-" .. end_row .. (end_col and ":" .. end_col or "")
+					end
+				else
+					parts[#parts + 1] = suffix_text
+				end
 			end
 		end
 		lines[#lines + 1] = table.concat(parts)

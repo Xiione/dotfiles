@@ -5,11 +5,35 @@ local citation_wrap_limit = 7
 
 local function parse_citation_position(position, is_labeled)
 	if is_labeled then
-		local line, column = position:match("^L(%d+):C(%d+)$")
+		local line, column = position:match("^L(%d+):?C(%d+)$")
 		return tonumber(line or position:match("^L(%d+)$")), tonumber(column)
 	end
 	local line, column = position:match("^(%d+):?(%d*)$")
 	return tonumber(line), tonumber(column)
+end
+
+-- Parse location text without a path or a leading ':' or '#'.
+function M.parse_location(location)
+	location = location:gsub("–", "-")
+	local is_labeled = vim.startswith(location, "L")
+	local range_start, range_end = location:match("^([^%-]+)%-([^%-]+)$")
+	local line, column = parse_citation_position(range_start or location, is_labeled)
+	if not line then
+		return
+	end
+
+	local end_line, end_column
+	if range_end then
+		end_line, end_column = parse_citation_position(range_end, is_labeled)
+		if is_labeled and not end_line then
+			end_column = tonumber(range_end:match("^C(%d+)$"))
+			end_line = end_column and line
+		end
+		if not end_line then
+			return
+		end
+	end
+	return line, column, end_line, end_column
 end
 
 local function resolve_citation_path(path, cwd)
@@ -40,19 +64,9 @@ local function resolve_citation(citation, cwd, first_byte)
 	local path, location = citation:match("^(.-)%s*:(L?%d[%d:CL–%-]*)$")
 	local line, column, end_line, end_column
 	if location then
-		location = location:gsub("–", "-")
-		local is_labeled = vim.startswith(location, "L")
-		local range_start, range_end = location:match("^([^%-]+)%-([^%-]+)$")
-		line, column = parse_citation_position(range_start or location, is_labeled)
-		if range_end then
-			end_line, end_column = parse_citation_position(range_end, is_labeled)
-			if is_labeled and not end_line then
-				end_column = tonumber(range_end:match("^C(%d+)$"))
-				end_line = end_column and line
-			end
-		end
-		if not line or (range_end and not end_line) then
-			path, line, column, end_line, end_column = nil, nil, nil, nil, nil
+		line, column, end_line, end_column = M.parse_location(location)
+		if not line then
+			path = nil
 		end
 	end
 	path = path or citation
@@ -386,20 +400,21 @@ end
 -- Called by Autolith with a decoded local path and optional Markdown fragment.
 function M.open_file_link(path, fragment)
 	vim.schedule(function()
+		local cwd = vim.fn.getcwd()
+		local resolved_path = resolve_citation_path(path, cwd)
 		local citation
-		if fragment == "" then
-			-- Give literal filenames containing colons precedence over locators.
-			citation = resolve_citation_path(path, vim.fn.getcwd()) and { path = path, line = 1 }
-				or resolve_citation(path, vim.fn.getcwd(), 1)
-		else
-			-- #L10C2-L12C3 and #L10:C2-L12:C3 use the same coordinates.
-			local location = fragment:gsub("(L%d+)C", "%1:C")
-			if location:match("^L%d[%d:CL%-]*$") then
-				citation = resolve_citation(path .. ":" .. location, vim.fn.getcwd(), 1)
-			end
-			if not citation and resolve_citation_path(path, vim.fn.getcwd()) then
-				citation = { path = path, line = 1 }
-			end
+		if resolved_path then
+			local line, column, end_line, end_column = M.parse_location(fragment)
+			citation = {
+				path = resolved_path,
+				line = line or 1,
+				column = column,
+				end_line = end_line,
+				end_column = end_column,
+			}
+		elseif fragment == "" then
+			-- Interpret a colon suffix only if the literal filename doesn't exist.
+			citation = resolve_citation(path, cwd, 1)
 		end
 		if not citation then
 			vim.notify("Citation file not found: " .. path, vim.log.levels.WARN)
