@@ -346,6 +346,7 @@ return {
 			tools = {
 				autolith = {
 					cmd = { vim.fn.expand("~/.local/bin/autolith") },
+					format = format_vim_citations,
 				},
 				codex = {
 					cmd = { vim.fn.expand("~/.codex/bin/codex-terminal-filter") },
