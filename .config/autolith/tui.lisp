@@ -140,3 +140,73 @@
                 (terminal-ui--attach-pasted-image . local-attach-image)))
   (sb-int:unencapsulate (car hook) :local-composer-images)
   (sb-int:encapsulate (car hook) :local-composer-images (cdr hook)))
+
+;;; Reuse Autolith's link hit-testing and send file links to the Neovim host.
+;;; Sidekick's Zellij pane can outlive the Neovim that first started it.
+(defun local-file-link (url)
+  (handler-case
+      (let* ((uri (quri:uri url))
+             (host (quri:uri-host uri))
+             (path (quri:uri-path uri)))
+        (when (and (equalp (quri:uri-scheme uri) "file")
+                   (or (null host) (string= host "") (string-equal host "localhost"))
+                   (not (quri:uri-query uri))
+                   (stringp path) (uiop:string-prefix-p "/" path))
+          (values (resource-uri-decode url path)
+                  (when (quri:uri-fragment uri)
+                    (resource-uri-decode url (quri:uri-fragment uri))))))
+    (error () nil)))
+
+(defun local-citation-server (&optional (session (uiop:getenv "ZELLIJ_SESSION_NAME"))
+                                         (state (or (uiop:getenvp "XDG_STATE_HOME")
+                                                    (merge-pathnames ".local/state/" (user-homedir-pathname)))))
+  (if (and session (cl-ppcre:scan "\\Aautolith [0-9a-f]+\\z" session))
+      (let ((file (merge-pathnames (format nil "nvim/sidekick/rendezvous/~A.json" session)
+                                   (uiop:ensure-directory-pathname state))))
+        (values (ignore-errors
+                  (let* ((record (yason:parse (uiop:read-file-string file)))
+                         (server (gethash "server" record)))
+                    (when (and (eql (gethash "version" record) 1)
+                               (equal (gethash "session" record) session)
+                               (stringp server) (uiop:string-prefix-p "/" server))
+                      server)))
+                t))
+      (let ((server (uiop:getenvp "NVIM"))) (values server (not (null server))))))
+
+(defun local-vim-string (text)
+  "Quote TEXT as Vim expression data, never as an Ex command."
+  (when (some (lambda (character) (or (< (char-code character) 32)
+                                     (= (char-code character) 127)))
+              text)
+    (error "Control character in citation"))
+  (with-output-to-string (out)
+    (write-char #\' out)
+    (loop for character across text do
+      (when (char= character #\') (write-char character out))
+      (write-char character out))
+    (write-char #\' out)))
+
+(defun local-send-file-link (server path fragment)
+  (let ((expression (format nil "luaeval(\"require('user.lib.citations').open_file_link(_A[1], _A[2])\", [~A, ~A])"
+                            (local-vim-string path) (local-vim-string (or fragment "")))))
+    (multiple-value-bind (output diagnostics status)
+        (uiop:run-program (list "nvim" "--server" server "--remote-expr" expression)
+                          :output :string :error-output :string :ignore-error-status t)
+      (declare (ignore diagnostics))
+      ;; The remote expression returns 1 when the editor callback is scheduled.
+      ;; File-open and picker errors are reported by Neovim itself.
+      (and (zerop status)
+           (string= (string-trim '(#\Space #\Tab #\Return #\Newline) output) "1")))))
+
+(defun local-open-file-link (next ui url)
+  (multiple-value-bind (path fragment) (local-file-link url)
+    (multiple-value-bind (server hosted-p) (when path (local-citation-server))
+      (if hosted-p
+          (or (and server (ignore-errors (local-send-file-link server path fragment)))
+              (progn
+                (terminal-ui--transcript-action-notice ui "could not send citation to Neovim")
+                nil))
+          (funcall next ui url)))))
+
+(sb-int:unencapsulate 'terminal-ui-open-url :local-file-links)
+(sb-int:encapsulate 'terminal-ui-open-url :local-file-links #'local-open-file-link)
