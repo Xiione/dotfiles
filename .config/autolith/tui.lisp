@@ -38,3 +38,26 @@
 
 (setf (fdefinition 'terminal-ui-fullscreen--record-entry) #'local-tool-record-entry
       (fdefinition 'application--tool-entry-from-description) #'local-tool-entry-layout)
+
+(defun local-enable-zellij-mouse (terminal state)
+  "Enable SGR mouse reporting when fullscreen started without mode replies."
+  (when (and (eq (clinedi::terminal-state-screen-status state) :active)
+             (null (clinedi::terminal-state-screen-reports state))
+             (equal (mapcar #'car (clinedi::terminal-state-screen state))
+                    '(:alternate-screen)))
+    (dolist (mode '(1006 1002))
+      (clinedi::terminal--change-state terminal mode
+                                      (clinedi::terminal--dec-mode mode t)
+                                      :inverse (clinedi::terminal--dec-mode mode nil)
+                                      :screen-p t))))
+
+;; Zellij handles mouse mode switches, but the mode queries Clinedi needs can
+;; go unanswered. In a Neovim-hosted Zellij pane, enable reporting after the
+;; fullscreen fallback and let Clinedi reset both modes on screen exit.
+(when (and (uiop:getenv "NVIM") (uiop:getenv "ZELLIJ_PANE_ID"))
+  (dolist (name '(clinedi::terminal--enter-basic-screen clinedi::terminal--confirm-screen))
+    (sb-int:unencapsulate name :local-zellij-mouse)
+    (sb-int:encapsulate name :local-zellij-mouse
+                        (lambda (next terminal state &rest arguments)
+                          (multiple-value-prog1 (apply next terminal state arguments)
+                            (local-enable-zellij-mouse terminal state))))))
