@@ -210,3 +210,45 @@
 
 (sb-int:unencapsulate 'terminal-ui-open-url :local-file-links)
 (sb-int:encapsulate 'terminal-ui-open-url :local-file-links #'local-open-file-link)
+
+;; Clinedi folds Shift-Up/Down into plain arrows. Keep just these two
+;; modifier combinations distinct so setkey can bind them independently.
+(sb-int:unencapsulate 'clinedi::input--navigation-key-event :local-shift-arrows)
+(sb-int:encapsulate 'clinedi::input--navigation-key-event :local-shift-arrows
+                    (lambda (next key modifiers)
+                      (cond ((and (= modifiers 1) (eq key :up)) :shift-up)
+                            ((and (= modifiers 1) (eq key :down)) :shift-down)
+                            (t (funcall next key modifiers)))))
+(setf (gethash "Shift-Up" *terminal-key-events*) :shift-up
+      (gethash "Shift-Down" *terminal-key-events*) :shift-down)
+
+(defun local-cycle-effort (view step)
+  "Move STEP levels through the current model's supported reasoning efforts."
+  (handler-case
+      (let* ((settings (getf (channel-subscription-call view :settings) :items))
+             (record (find "reasoning-effort" settings
+                           :key (lambda (item) (getf item :name)) :test #'equal))
+             (options (getf record :options))
+             (current (getf record :value))
+             (index (position current options :test #'equal)))
+        (when options
+          (let ((effort (nth (mod (+ (or index (if (plusp step) -1 0)) step)
+                                  (length options))
+                             options)))
+            (unless (equal effort current)
+              (channel-subscription-call view :invoke :operation "effort"
+                                         :arguments (list effort))))))
+    ((or autolith-error world-protocol-error) (condition)
+      (channel-view--failure view condition)))
+  nil)
+
+(defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-up)))
+  (unless (terminal-ui-boot-divert-event ui event)
+    (local-cycle-effort view 1)))
+
+(defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-down)))
+  (unless (terminal-ui-boot-divert-event ui event)
+    (local-cycle-effort view -1)))
+
+(setkey :effort-up '("Shift-Up" . "Cycle to the next reasoning effort.")
+        :effort-down '("Shift-Down" . "Cycle to the previous reasoning effort."))
