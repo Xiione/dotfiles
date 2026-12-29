@@ -37,7 +37,7 @@ return {
 			widgets = {
 				["active-window"] = {
 					display = "text_only",
-					maxWidth = 220,
+					maxWidth = 0,
 				},
 			},
 			workspaceBar = {

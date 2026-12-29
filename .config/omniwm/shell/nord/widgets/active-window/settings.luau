@@ -11,9 +11,9 @@ return {
 		},
 		maxWidth = {
 			type = "number",
-			title = "Maximum title width",
+			title = "Maximum title width (0 = automatic)",
 			default = 260,
-			min = 40,
+			min = 0,
 			max = 1000,
 			step = 10,
 		},
