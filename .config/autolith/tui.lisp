@@ -39,7 +39,7 @@
 (setf (fdefinition 'terminal-ui-fullscreen--record-entry) #'local-tool-record-entry
       (fdefinition 'application--tool-entry-from-description) #'local-tool-entry-layout)
 
-(defun local-enable-zellij-mouse (terminal state)
+(defun local-enable-mouse (terminal state)
   "Enable SGR mouse reporting when fullscreen started without mode replies."
   (when (and (eq (clinedi::terminal-state-screen-status state) :active)
              (null (clinedi::terminal-state-screen-reports state))
@@ -51,16 +51,21 @@
                                       :inverse (clinedi::terminal--dec-mode mode nil)
                                       :screen-p t))))
 
-;; Zellij handles mouse mode switches, but the mode queries Clinedi needs can
-;; go unanswered. In a Neovim-hosted Zellij pane, enable reporting after the
-;; fullscreen fallback and let Clinedi reset both modes on screen exit.
-(when (and (uiop:getenv "NVIM") (uiop:getenv "ZELLIJ_PANE_ID"))
-  (dolist (name '(clinedi::terminal--enter-basic-screen clinedi::terminal--confirm-screen))
-    (sb-int:unencapsulate name :local-zellij-mouse)
-    (sb-int:encapsulate name :local-zellij-mouse
+;; Some Neovim-hosted Zellij panes do not answer mode queries. Bare Kitty's
+;; DA reply can end in a semicolon that Clinedi rejects. In either case, use
+;; SGR mouse reporting after the fallback and let Clinedi reset it on exit.
+(dolist (name '(clinedi::terminal--enter-basic-screen clinedi::terminal--confirm-screen))
+  (sb-int:unencapsulate name :local-zellij-mouse)
+  (sb-int:unencapsulate name :local-mouse)
+  (when (or (and (uiop:getenv "NVIM") (uiop:getenv "ZELLIJ_PANE_ID"))
+            (and (equal (uiop:getenv "TERM") "xterm-kitty")
+                 (uiop:getenvp "KITTY_WINDOW_ID")
+                 (not (uiop:getenvp "NVIM"))
+                 (not (uiop:getenvp "ZELLIJ_PANE_ID"))))
+    (sb-int:encapsulate name :local-mouse
                         (lambda (next terminal state &rest arguments)
                           (multiple-value-prog1 (apply next terminal state arguments)
-                            (local-enable-zellij-mouse terminal state))))))
+                            (local-enable-mouse terminal state))))))
 
 ;;; Autolith stores images alongside editable labels. Style and delete only
 ;;; unambiguous labels backed by draft attachments.
