@@ -134,6 +134,7 @@ M.treesitter_parsers = {
 	"bibtex",
 	"c",
 	"cmake",
+	"commonlisp",
 	"cpp",
 	"css",
 	"csv",
