@@ -372,6 +372,12 @@ local function marker(ctx: Context, workspace: BarWorkspace, style: BarStyle, m:
 		target = "workspace " .. workspace.id,
 		help = "Focus workspace " .. workspace.name,
 	})
+	if not m.vertical and m.indicator == "pills" then
+		local width = textWidth(ctx, label)
+		if width then
+			return ui.stack({ w = width + 4 * m.scale, h = m.icon, label })
+		end
+	end
 	if utf8.len(workspace.name) <= 2 then
 		return ui.stack({
 			w = m.vertical and m.item - 2 or (utf8.len(workspace.name) == 1 and 16 or 28) * m.scale,
@@ -416,7 +422,7 @@ local function columnGroup(icons: { Element }, first: number, last: number, gap:
 	return line(m.vertical, group), #group * m.slot + (#group - 1) * gap
 end
 
-local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m: Metrics)
+local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m: Metrics, isFirst: boolean)
 	local style = bar.style
 	local dropTarget = bar.drag ~= nil and contains(bar.drag.workspaces, workspace.id)
 	local gap = gapBefore(bar.drag, workspace.id)
@@ -448,16 +454,25 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 	end
 	local occupied = #workspace.windows > 0
 	local hasIcons = #tiled + #floating > 0
-	local mark, markWidth
+	local mark, markWidth, overhang, backingWidth
 	if m.compact or m.markerAlways or style.labels or not hasIcons then
 		mark, markWidth = marker(ctx, workspace, style, m, occupied)
 		if mark.target == nil and not (mark[1] and mark[1].target) then
 			mark.target = "workspace " .. workspace.id
 			mark.help = "Focus workspace " .. workspace.name
 		end
-		children[#children + 1] = mark
-		sizes[#children] = extent(mark, m.vertical) or false
-		local rule = if hasIcons then separator(m) else nil
+		if hasIcons and not m.vertical and m.indicator == "pills" and mark.w then
+			overhang = mark.w / 2
+			backingWidth = mark.w - 1 * m.scale
+			-- Match the trailing inset from the visible edge of the backing.
+			local inset = edge + backingWidth / 4
+			children[1] = spacer(false, inset)
+			sizes[1] = inset
+		else
+			children[#children + 1] = mark
+			sizes[#children] = extent(mark, m.vertical) or false
+		end
+		local rule = if hasIcons and not overhang then separator(m) else nil
 		if rule then
 			children[#children + 1] = rule
 			sizes[#children] = extent(rule, m.vertical)
@@ -504,11 +519,6 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 		span = if span and width then span + width else nil
 		pill[#pill + 1] = child
 	end
-	pill.key = workspace.id
-	pill.onClick = "switch-workspace " .. workspace.id
-	pill.target = "workspace " .. workspace.id
-	pill.menu = true
-	pill.drop = true
 	if dropTarget then
 		pill.border = "accent"
 		pill.borderWidth = 1.5
@@ -519,7 +529,38 @@ local function workspacePill(ctx: Context, workspace: BarWorkspace, bar: Bar, m:
 		pill.border = PREVIOUS_BORDER
 		pill.borderWidth = 0.75
 	end
-	local node = line(m.vertical, pill)
+	local cell = pill
+	if overhang then
+		local leftMargin = if isFirst then 0 else 2 * m.scale
+		local leading = overhang + leftMargin
+		local opticalOffset = 0.8 * m.scale
+		-- Feather the backing without dimming the number.
+		table.insert(
+			mark,
+			1,
+			ui.shader({
+				source = "number-backing.metal",
+				w = backingWidth,
+				h = m.icon - 1 * m.scale,
+				dy = opticalOffset,
+				values = { 3 * m.scale, 2.5 * m.scale, 0.72 }, -- Radius, feather width, center opacity.
+				fps = 0,
+			})
+		)
+		mark.align = "leading"
+		mark.dx = leftMargin
+		-- Lift the numeral and cancel that shift on the backing.
+		mark.dy = -opticalOffset
+		cell = { ui.row({ spacer(false, leading), ui.row(pill) }), mark }
+		length = length and length + leading
+		span = span and span + leading
+	end
+	cell.key = workspace.id
+	cell.onClick = "switch-workspace " .. workspace.id
+	cell.target = "workspace " .. workspace.id
+	cell.menu = true
+	cell.drop = true
+	local node = if overhang then ui.stack(cell) else line(m.vertical, cell)
 	if m.indicator == "underline" and workspace.focused and style.accents then
 		node = underline(node, m)
 	end
@@ -566,7 +607,7 @@ local function workspaceStrip(ctx: Context, bar: Bar, m: Metrics)
 	local span: number? = 0
 	for _, workspace in ipairs(bar.workspaces) do
 		if bar.island == "all" or workspace.focused == (bar.island == "active") then
-			local node, cell = workspacePill(ctx, workspace, bar, m)
+			local node, cell = workspacePill(ctx, workspace, bar, m, #pills == 0)
 			pills[#pills + 1] = node
 			cells[#cells + 1] = cell
 			span = if span and cell.span then span + cell.span else nil
