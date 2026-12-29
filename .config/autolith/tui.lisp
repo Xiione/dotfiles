@@ -1,5 +1,34 @@
 (in-package #:autolith)
 
+;; Shorten stock statusline labels without changing their styles.
+(defvar *local-original-status-details* (fdefinition 'terminal-status-details))
+(defvar *local-original-context-meter* (fdefinition 'terminal-ui--context-meter-spans))
+
+(defun local-status-details (state)
+  (loop for span in (funcall *local-original-status-details* state)
+        collect (if (and (eq (terminal-span-style span) :status-dim)
+                         (string= (terminal-span-text span) " · git "))
+                    (termdown:item-with-text span " · " :role :status-dim)
+                    span)))
+
+(defun local-context-meter (ui width)
+  (when (plusp width)
+    (let ((label " used"))
+      ;; Give the stock renderer room for the suffix before stripping it.
+      (termdown:fit-spans
+       (loop for span in (funcall *local-original-context-meter* ui (+ width (length label)))
+             for text = (terminal-span-text span)
+             for end = (- (length text) (length label))
+             collect (if (and (eq (terminal-span-style span) :context-gray)
+                              (>= end 0)
+                              (string= text label :start1 end))
+                         (termdown:item-with-text span (subseq text 0 end) :role :context-gray)
+                         span))
+       width))))
+
+(setf (fdefinition 'terminal-status-details) #'local-status-details
+      (fdefinition 'terminal-ui--context-meter-spans) #'local-context-meter)
+
 ;; Match git.staged in Neovim's lua/user/cfg/icons.lua (Codicons Check).
 (defparameter *local-tool-success-glyph* #\)
 
