@@ -78,6 +78,35 @@ local function register_citation_click()
 	end
 end
 
+local function register_autolith_focus_key()
+	if not vim.g.neogurt then
+		return
+	end
+
+	vim.api.nvim_create_autocmd("TermOpen", {
+		group = vim.api.nvim_create_augroup("UserSidekickAutolithFocus", { clear = true }),
+		callback = function(event)
+			local tool = vim.b[event.buf].sidekick_cli
+			if not tool or tool.name ~= "autolith" then
+				return
+			end
+
+			-- Neovim's terminal drops legacy Ctrl-Space (NUL). Send its CSI-u form.
+			local function focus_sidebar()
+				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[32;5u")
+			end
+			for _, key in ipairs({ "<C-Space>", "<C-@>" }) do
+				vim.keymap.set(
+					"t",
+					key,
+					focus_sidebar,
+					{ buffer = event.buf, desc = "Focus Autolith channels sidebar" }
+				)
+			end
+		end,
+	})
+end
+
 local function register_terminal_refresh()
 	vim.api.nvim_create_autocmd("BufWinEnter", {
 		group = vim.api.nvim_create_augroup("UserSidekickTerminalView", { clear = true }),
@@ -416,6 +445,7 @@ return {
 	},
 	config = function(_, opts)
 		require("sidekick").setup(opts)
+		register_autolith_focus_key()
 		register_citation_click()
 		register_terminal_refresh()
 		vim.api.nvim_create_user_command("CodexNotifyFocus", focus_codex, {
