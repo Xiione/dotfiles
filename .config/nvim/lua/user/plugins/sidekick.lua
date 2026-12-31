@@ -78,13 +78,13 @@ local function register_citation_click()
 	end
 end
 
-local function register_autolith_focus_key()
+local function register_autolith_keys()
 	if not vim.g.neogurt then
 		return
 	end
 
 	vim.api.nvim_create_autocmd("TermOpen", {
-		group = vim.api.nvim_create_augroup("UserSidekickAutolithFocus", { clear = true }),
+		group = vim.api.nvim_create_augroup("UserSidekickAutolithKeys", { clear = true }),
 		callback = function(event)
 			local tool = vim.b[event.buf].sidekick_cli
 			if not tool or tool.name ~= "autolith" then
@@ -103,6 +103,12 @@ local function register_autolith_focus_key()
 					{ buffer = event.buf, desc = "Focus Autolith channels sidebar" }
 				)
 			end
+
+			-- Zellij folds Ctrl-J CSI-u into LF, which Autolith reads as Enter.
+			-- The xterm modifyOtherKeys form survives the embedded client.
+			vim.keymap.set("t", "<C-j>", function()
+				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[27;5;106~")
+			end, { buffer = event.buf, desc = "Forward Ctrl-J to Autolith" })
 		end,
 	})
 end
@@ -445,7 +451,7 @@ return {
 	},
 	config = function(_, opts)
 		require("sidekick").setup(opts)
-		register_autolith_focus_key()
+		register_autolith_keys()
 		register_citation_click()
 		register_terminal_refresh()
 		vim.api.nvim_create_user_command("CodexNotifyFocus", focus_codex, {
