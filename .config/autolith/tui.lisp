@@ -245,8 +245,8 @@
 (sb-int:unencapsulate 'terminal-ui-open-url :local-file-links)
 (sb-int:encapsulate 'terminal-ui-open-url :local-file-links #'local-open-file-link)
 
-;; The stock decoder folds Ctrl-J into Enter and Ctrl-H into deletion.
 ;; Carry the physical key alongside its configured action until focus is known.
+;; Enter can arrive as LF, so recognize Ctrl-J only when CSI-u identifies it.
 ;; A legacy terminal may also send byte 8 for Ctrl-Backspace.
 (defvar *local-list-input-p* nil)
 (defvar *local-list-arrow* nil)
@@ -259,7 +259,7 @@
   (if *local-list-input-p*
       (let* ((character (peek-char nil stream nil nil))
              (*local-list-arrow* (case (and character (char-code character))
-                                   (8 :left) (10 :down) (11 :up) (12 :right)))
+                                     (8 :left) (11 :up) (12 :right)))
              (event (apply next arguments)))
         (if *local-list-arrow*
             (list :local-list-key *local-list-arrow* event)
