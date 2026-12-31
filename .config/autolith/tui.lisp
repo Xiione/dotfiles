@@ -2,7 +2,7 @@
 
 ;; Shorten stock statusline labels without changing their styles.
 (defvar *local-original-status-details* (fdefinition 'terminal-status-details))
-(defvar *local-original-context-meter* (fdefinition 'terminal-ui--context-meter-spans))
+(defvar *local-original-context-meter* (fdefinition 'terminal-ui/context-meter-spans))
 
 (defun local-status-details (state)
   (loop for span in (funcall *local-original-status-details* state)
@@ -27,7 +27,7 @@
        width))))
 
 (setf (fdefinition 'terminal-status-details) #'local-status-details
-      (fdefinition 'terminal-ui--context-meter-spans) #'local-context-meter)
+      (fdefinition 'terminal-ui/context-meter-spans) #'local-context-meter)
 
 ;; Match git.staged in Neovim's lua/user/cfg/icons.lua (Codicons Check).
 (defparameter *local-tool-success-glyph* #\)
@@ -40,9 +40,9 @@
 ;;; Keep the original functions across config reloads. Delegate all layout,
 ;;; styling, and click handling to Autolith's renderers.
 (defvar *local-original-tool-record-entry*
-  (fdefinition 'terminal-ui-fullscreen--record-entry))
+  (fdefinition 'terminal-ui-fullscreen/record-entry))
 (defvar *local-original-tool-entry-layout*
-  (fdefinition 'application--tool-entry-from-description))
+  (fdefinition 'application/tool-entry-from-description))
 
 (defun local-tool-record-entry (entry state body)
   (let ((rendered (funcall *local-original-tool-record-entry* entry state body)))
@@ -65,8 +65,8 @@
             (getf description :header) label))
     (funcall *local-original-tool-entry-layout* description columns)))
 
-(setf (fdefinition 'terminal-ui-fullscreen--record-entry) #'local-tool-record-entry
-      (fdefinition 'application--tool-entry-from-description) #'local-tool-entry-layout)
+(setf (fdefinition 'terminal-ui-fullscreen/record-entry) #'local-tool-record-entry
+      (fdefinition 'application/tool-entry-from-description) #'local-tool-entry-layout)
 
 (defun local-enable-mouse (terminal state)
   "Enable SGR mouse reporting when fullscreen started without mode replies."
@@ -117,7 +117,7 @@
   (when (and *local-composer-images* (clinedi:terminal-styled-p terminal)
              (notany (lambda (span) (member (terminal-span-style span) '(:brand :lisp-prompt)))
                      spans))
-    (let* ((text (terminal--spans-text spans))
+      (let* ((text (terminal/spans-text spans))
            (ranges (local-image-ranges text *local-composer-images*)))
       (when ranges
         (setf spans
@@ -159,7 +159,7 @@
              (attachments (terminal-ui-image-attachments ui))
              ;; Deleting an earlier image can leave a gap in the numbering.
              (label (loop for number from (1+ (length attachments))
-                          for candidate = (terminal-ui--image-label number)
+                           for candidate = (terminal-ui/image-label number)
                           unless (or (assoc candidate attachments :test #'string=)
                                      (search candidate text))
                             return candidate)))
@@ -168,10 +168,10 @@
               (nconc attachments (list (cons label pathname))))
         t))))
 
-(dolist (hook '((terminal-ui--render-prompt-content . local-style-composer)
-                (terminal--render-spans . local-style-images)
-                (terminal-ui--apply-editor-event . local-delete-image)
-                (terminal-ui--attach-pasted-image . local-attach-image)))
+(dolist (hook '((terminal-ui/render-prompt-content . local-style-composer)
+                (terminal/render-spans . local-style-images)
+                (terminal-ui/apply-editor-event . local-delete-image)
+                (terminal-ui/attach-pasted-image . local-attach-image)))
   (sb-int:unencapsulate (car hook) :local-composer-images)
   (sb-int:encapsulate (car hook) :local-composer-images (cdr hook)))
 
@@ -238,7 +238,7 @@
       (if hosted-p
           (or (and server (ignore-errors (local-send-file-link server path fragment)))
               (progn
-                (terminal-ui--transcript-action-notice ui "could not send citation to Neovim")
+                (terminal-ui/transcript-action-notice ui "could not send citation to Neovim")
                 nil))
           (funcall next ui url)))))
 
@@ -275,7 +275,7 @@
               (channel-subscription-call view :invoke :operation "effort"
                                          :arguments (list effort))))))
     ((or autolith-error world-protocol-error) (condition)
-      (channel-view--failure view condition)))
+      (channel-view/failure view condition)))
   nil)
 
 (defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-up)))
