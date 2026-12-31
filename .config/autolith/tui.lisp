@@ -358,3 +358,11 @@
 
 (setkey :effort-up '("Shift-Up" . "Raise reasoning effort.")
         :effort-down '("Shift-Down" . "Lower reasoning effort."))
+
+(defmethod terminal-ui-dispatch-event ((ui terminal-ui) port (event (eql :clear-composer)))
+  (unless (terminal-ui-boot-divert-event ui event)
+    (terminal-ui-set-input ui "")
+    (input-port-apply port :cleared))
+  nil)
+
+(setkey :clear-composer '("Ctrl-C" . "Clear the composer without submitting it."))
