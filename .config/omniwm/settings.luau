@@ -1342,7 +1342,7 @@ local settings: OmniWMSettings = {
         enabled = true,
         heightPercent = 50,
         kitty = {
-            opacity = 0.9,
+            opacity = 0.9500000000000001,
             placement = {
                 heightPercent = 50,
                 position = "top",
@@ -1385,6 +1385,23 @@ local settings: OmniWMSettings = {
                     {
                         gridColumn = 0,
                         gridRow = 1,
+                        monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
+                        monitorName = "Built-in Retina Display",
+                    },
+                },
+            },
+            {
+                id = "D67AFA4B-CD5E-4D27-A58E-621E32941729",
+                monitors = {
+                    {
+                        gridColumn = 0,
+                        gridRow = 1,
+                        monitorDisplayUUID = "B032447F-061A-401D-9E73-D4C5505DCE7B",
+                        monitorName = "Sidecar Display (AirPlay)",
+                    },
+                    {
+                        gridColumn = 1,
+                        gridRow = 0,
                         monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230",
                         monitorName = "Built-in Retina Display",
                     },
