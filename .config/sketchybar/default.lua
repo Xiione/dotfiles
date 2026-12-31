@@ -1,5 +1,5 @@
 local settings = require("settings")
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 
 -- Equivalent to the --default domain
 sbar.default({

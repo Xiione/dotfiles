@@ -1,5 +1,5 @@
 local icons = require("icons")
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local settings = require("settings")
 
 local battery = sbar.add("item", "widgets.battery", {

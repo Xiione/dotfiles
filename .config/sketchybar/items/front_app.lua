@@ -1,4 +1,4 @@
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local settings = require("settings")
 
 local label_color = colors.white

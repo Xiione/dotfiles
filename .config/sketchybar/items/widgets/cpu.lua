@@ -1,5 +1,5 @@
 local icons = require("icons")
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local settings = require("settings")
 
 -- Execute the event provider binary which provides the event "cpu_update" for

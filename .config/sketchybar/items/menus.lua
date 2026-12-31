@@ -1,4 +1,4 @@
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local icons = require("icons")
 local settings = require("settings")
 

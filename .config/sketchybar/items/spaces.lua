@@ -1,4 +1,4 @@
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local icons = require("icons")
 local settings = require("settings")
 local app_icons = require("helpers.app_icons")
@@ -81,7 +81,7 @@ local function hl_space_selected(sid)
 end
 
 local spaces_menus_toggle = sbar.add("item", {
-    drawing = false,
+	drawing = false,
 	padding_left = -2,
 	padding_right = 4,
 	icon = {
@@ -196,7 +196,6 @@ for i = 1, total_spaces, 1 do
 		end
 	end)
 
-
 	-- we must refresh every space's highlights since we can't keep track of swaps
 	space:subscribe("mission_control_exit", function(env)
 		sbar.exec("yabai -m query --spaces --space " .. env.SID, function(result)
@@ -280,11 +279,9 @@ space_window_observer:subscribe("windows_on_spaces", function(env)
 		log_debug(string.format("windows_on_spaces: SID %s", i))
 		local sid = i
 		sbar.exec(
-			"yabai -m query --windows --space "
-				.. sid
-				.. [[ | jq 'sort_by(.frame.x, .frame.y, .["stack-index"], .id)']],
+			"yabai -m query --windows --space " .. sid .. [[ | jq 'sort_by(.frame.x, .frame.y, .["stack-index"], .id)']],
 			function(result)
-                -- lazy update
+				-- lazy update
 				-- if #windows_on_spaces[sid] ~= #result then
 				-- 	windows_on_spaces[sid] = result
 				-- elseif #result ~= 0 then
@@ -298,11 +295,11 @@ space_window_observer:subscribe("windows_on_spaces", function(env)
 					local lookup = app_icons[win["app"]]
 					local icon = ((lookup == nil) and app_icons["default"] or lookup)
 
-                    if #result > 1 and win["has-focus"] then
-                        icon_line = icon_line .. icons.spaces.chev_right .. icon
-                    else
-                        icon_line = icon_line .. icon
-                    end
+					if #result > 1 and win["has-focus"] then
+						icon_line = icon_line .. icons.spaces.chev_right .. icon
+					else
+						icon_line = icon_line .. icon
+					end
 				end
 
 				if no_app then

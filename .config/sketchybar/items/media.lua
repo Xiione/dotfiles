@@ -1,5 +1,5 @@
 local icons = require("icons")
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 
 local whitelist = {
 	["Spotify"] = true,
@@ -85,11 +85,11 @@ local function animate_detail(detail)
 		return
 	end
 
-    if detail then
-        sbar.trigger("media_info_hovered")
-    else
-        sbar.trigger("media_info_unhovered")
-    end
+	if detail then
+		sbar.trigger("media_info_hovered")
+	else
+		sbar.trigger("media_info_unhovered")
+	end
 
 	sbar.animate("tanh", 30, function()
 		media_artist:set({ label = { width = detail and "dynamic" or 0 } })

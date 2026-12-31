@@ -1,4 +1,4 @@
-local colors = require("colors")
+local colors = require(".config.sketchybar.colors_mynamegetsorderedbeforefilesweactuallycareaboutsoimnamedthiswaynow")
 local icons = require("icons")
 local settings = require("settings")
 
@@ -105,7 +105,7 @@ local function setup_device_hover(item)
 	item:subscribe("mouse.entered", function(_)
 		item:set({
 			background = {
-                color = colors.grey
+				color = colors.grey,
 			},
 		})
 	end)
@@ -113,7 +113,7 @@ local function setup_device_hover(item)
 	item:subscribe("mouse.exited", function(_)
 		item:set({
 			background = {
-                color = colors.black
+				color = colors.black,
 			},
 		})
 	end)
