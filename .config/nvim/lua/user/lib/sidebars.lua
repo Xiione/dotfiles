@@ -56,7 +56,7 @@ M.sidebar_types = {
 	"dapui_scopes",
 	"dapui_stacks",
 	"dapui_watches",
-	"diff",
+	"diff.undotree",
 	"DiffviewFiles",
 	"DiffviewFileHistory",
 	"help",
