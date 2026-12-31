@@ -245,6 +245,76 @@
 (sb-int:unencapsulate 'terminal-ui-open-url :local-file-links)
 (sb-int:encapsulate 'terminal-ui-open-url :local-file-links #'local-open-file-link)
 
+;; The stock decoder folds Ctrl-J into Enter and Ctrl-H into deletion.
+;; Carry the physical key alongside its configured action until focus is known.
+;; A legacy terminal may also send byte 8 for Ctrl-Backspace.
+(defvar *local-list-input-p* nil)
+(defvar *local-list-arrow* nil)
+
+(defun local-read-screen-event (next screen)
+  (let ((*local-list-input-p* t))
+    (funcall next screen)))
+
+(defun local-read-list-key (next &rest arguments &key (stream *standard-input*) &allow-other-keys)
+  (if *local-list-input-p*
+      (let* ((character (peek-char nil stream nil nil))
+             (*local-list-arrow* (case (and character (char-code character))
+                                   (8 :left) (10 :down) (11 :up) (12 :right)))
+             (event (apply next arguments)))
+        (if *local-list-arrow*
+            (list :local-list-key *local-list-arrow* event)
+            event))
+      (apply next arguments)))
+
+(defun local-note-list-key (next code modifiers &optional shifted)
+  (when (and *local-list-input-p* (= modifiers 4))
+    (let ((arrow (case code (104 :left) (106 :down) (107 :up) (108 :right))))
+      (when arrow (setf *local-list-arrow* arrow))))
+  (funcall next code modifiers shifted))
+
+(defun local-list-key-p (event)
+  (and (consp event) (eq (first event) :local-list-key)))
+
+(defun local-resolve-list-key (next bindings event)
+  (if (local-list-key-p event)
+      (list :local-list-key (second event) (funcall next bindings (third event)))
+      (funcall next bindings event)))
+
+(defun local-list-event (event &optional (navigating-p t))
+  (if (local-list-key-p event)
+      (if navigating-p (second event) (third event))
+      event))
+
+(defun local-completion-visible-p (ui)
+  (with-terminal-ui-locked (ui)
+    (or (terminal-ui-completion-menu-present-p ui)
+        (terminal-ui-completion-active-p ui)
+        (and (terminal-ui/completion-offered-p ui)
+             (nth-value 2 (terminal-completion-matches (terminal-ui-terminal ui) ui))))))
+
+(defmethod terminal-ui-dispatch-event :around ((ui terminal-ui) port event)
+  (if (local-list-key-p event)
+      (terminal-ui-dispatch-event ui port (local-list-event event (local-completion-visible-p ui)))
+      (call-next-method)))
+
+(defmethod screen-panel-event :around ((panel world-sidebar) event)
+  (call-next-method panel (local-list-event event)))
+
+(defun local-picker-event (next entry event &rest arguments)
+  (apply next entry (local-list-event event (channel-view-interaction-picker entry)) arguments))
+
+(defun local-fact-event (next manager event)
+  (funcall next manager (local-list-event event)))
+
+(dolist (hook '((world-terminal-screen-read-event . local-read-screen-event)
+                (clinedi:read-event . local-read-list-key)
+                (terminal-keybinds-action . local-resolve-list-key)
+                (clinedi::input--character-key-event . local-note-list-key)
+                (channel-view-interaction/event . local-picker-event)
+                (fact-manager/event . local-fact-event)))
+  (sb-int:unencapsulate (car hook) :local-list-navigation)
+  (sb-int:encapsulate (car hook) :local-list-navigation (cdr hook)))
+
 ;; Clinedi folds Shift-Up/Down into plain arrows. Keep just these two
 ;; modifier combinations distinct so setkey can bind them independently.
 (sb-int:unencapsulate 'clinedi::input--navigation-key-event :local-shift-arrows)
