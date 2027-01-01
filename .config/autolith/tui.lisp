@@ -315,6 +315,35 @@
   (sb-int:unencapsulate (car hook) :local-list-navigation)
   (sb-int:encapsulate (car hook) :local-list-navigation (cdr hook)))
 
+;; Clinedi decodes Ctrl-Tab and Ctrl-Space to the same event. Keep Ctrl-Tab
+;; distinct so it can still return to the current channel without opening a row.
+(defun local-decode-ctrl-tab (next code modifiers &optional shifted)
+  (if (and (= code 9) (= modifiers 4))
+      :ctrl-tab
+      (funcall next code modifiers shifted)))
+
+(sb-int:unencapsulate 'clinedi::input--character-key-event :local-ctrl-tab)
+(sb-int:encapsulate 'clinedi::input--character-key-event :local-ctrl-tab #'local-decode-ctrl-tab)
+(setf (gethash "Ctrl-Tab" *terminal-key-events*) :ctrl-tab)
+
+(defun local-route-sidebar-selection (next screen event)
+  (funcall next screen
+           (case event
+             (:toggle-sidebar-focus :focus-next)
+             (:focus-next
+              (if (and (typep (world-terminal-screen-panel screen) 'world-sidebar)
+                       (world-terminal-screen-panel-focused-p screen))
+                  :submit
+                  :focus-next))
+             (otherwise event))))
+
+(sb-int:unencapsulate 'world-terminal-screen-filter-event :local-sidebar-selection)
+(sb-int:encapsulate 'world-terminal-screen-filter-event :local-sidebar-selection
+                    #'local-route-sidebar-selection)
+
+(setkey :focus-next '("Ctrl-Space" . "Focus the channels sidebar or open its selection.")
+        :toggle-sidebar-focus '("Ctrl-Tab" . "Move focus between the sidebar and the channel."))
+
 ;; Clinedi folds Shift-Up/Down into plain arrows. Keep just these two
 ;; modifier combinations distinct so setkey can bind them independently.
 (sb-int:unencapsulate 'clinedi::input--navigation-key-event :local-shift-arrows)
