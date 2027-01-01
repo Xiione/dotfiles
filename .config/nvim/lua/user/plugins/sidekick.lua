@@ -104,14 +104,10 @@ local function register_autolith_keys()
 				)
 			end
 
-			-- Zellij folds CSI-u Ctrl-J into LF and Shift-Enter into CR.
-			-- The xterm modifyOtherKeys forms survive the embedded client.
+			-- Neovim can send Ctrl-J as LF, which Autolith treats as Enter.
 			vim.keymap.set("t", "<C-j>", function()
 				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[27;5;106~")
 			end, { buffer = event.buf, desc = "Forward Ctrl-J to Autolith" })
-			vim.keymap.set("t", "<S-CR>", function()
-				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[27;2;13~")
-			end, { buffer = event.buf, desc = "Forward Shift-Enter to Autolith" })
 		end,
 	})
 end
@@ -342,7 +338,7 @@ return {
 			function()
 				require("sidekick.cli").close("autolith")
 			end,
-			desc = "Detach an Autolith session",
+			desc = "Close the Autolith client",
 		},
 		{
 			"<leader>at",
@@ -384,28 +380,6 @@ return {
 			mode = { "n", "x" },
 			desc = "Select prompt for Autolith",
 		},
-		{
-			"<leader>ak",
-			function()
-				require("sidekick.cli").select({
-					filter = { name = "autolith", started = true },
-					cb = function(state)
-						local session = state and state.session
-						local name = session and session.mux_session
-
-						if not name then
-							vim.notify("No Zellij session found", vim.log.levels.WARN)
-							return
-						end
-
-						Snacks.picker.util.confirm(("Kill Autolith session in %s?"):format(session.cwd), function()
-							vim.system({ "zellij", "kill-session", name })
-						end)
-					end,
-				})
-			end,
-			desc = "Kill Autolith session",
-		},
 	},
 	opts = {
 		cli = {
@@ -443,10 +417,7 @@ return {
 					-- },
 				},
 			},
-			mux = {
-				backend = "zellij",
-				enabled = true,
-			},
+			mux = { enabled = false },
 		},
 		nes = {
 			enabled = false,

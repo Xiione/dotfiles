@@ -41,9 +41,13 @@ make -C "$nord" keepassxc
 Use `make -B -C "$nord" keepassxc` to rebuild after switching Xcode versions.
 OmniWM and MacOS will probably ask you to (re)approve the executable when it changes.
 
+### Sidekick terminals
+
+Sidekick starts new clients in Neovim terminals. Hiding the split keeps the client running. Closing the client or quitting Neovim drops the terminal, its scrollback, and any unsent input. Reopen Autolith to reconnect to its world server. Sidekick can still discover legacy Zellij sessions until you exit those clients.
+
 ### Codex notifications
 
-When `~/.codex/bin/codex-notify` is configured as Codex's notification command, clicking a completion notification focuses the sidekick running the thread that produced it. Add Thread ID anywhere in Codex's `/statusline` to suppress the notifs when the particular thread is already focused.
+If you use `~/.codex/bin/codex-notify`, its Neogurt click-to-focus and focused-thread suppression still expect a Zellij-backed Sidekick session.
 
 `CODEX_NOTIFY_ACTION` can be `activate-codex`, `open-cwd`, `reveal-cwd`, or `none`
 
