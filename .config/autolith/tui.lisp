@@ -326,24 +326,28 @@
 (setf (gethash "Shift-Up" *terminal-key-events*) :shift-up
       (gethash "Shift-Down" *terminal-key-events*) :shift-down)
 
+(defun local-next-effort (options current step)
+  "Return the effort STEP levels away, stopping at either end."
+  (when options
+    (let ((index (position current options :test #'equal))
+          (last-index (1- (length options))))
+      (nth (if index
+               (max 0 (min last-index (+ index step)))
+               (if (plusp step) 0 last-index))
+           options))))
+
+(defun local-set-effort (view effort)
+  (channel-subscription-call view :invoke :operation "effort" :arguments (list effort)))
+
 (defun local-step-effort (view step)
-  "Move STEP levels through the current model's supported reasoning efforts, stopping at either end."
   (handler-case
       (let* ((settings (getf (channel-subscription-call view :settings) :items))
              (record (find "reasoning-effort" settings
                            :key (lambda (item) (getf item :name)) :test #'equal))
-             (options (getf record :options))
              (current (getf record :value))
-             (index (position current options :test #'equal)))
-        (when options
-          (let* ((last-index (1- (length options)))
-                 (next-index (if index
-                                 (max 0 (min last-index (+ index step)))
-                                 (if (plusp step) 0 last-index)))
-                 (effort (nth next-index options)))
-            (unless (equal effort current)
-              (channel-subscription-call view :invoke :operation "effort"
-                                         :arguments (list effort))))))
+             (effort (local-next-effort (getf record :options) current step)))
+        (when (and effort (not (equal effort current)))
+          (local-set-effort view effort)))
     ((or autolith-error world-protocol-error) (condition)
       (channel-view/failure view condition)))
   nil)
@@ -355,6 +359,60 @@
 (defmethod terminal-ui-dispatch-event ((ui terminal-ui) (view channel-view) (event (eql :effort-down)))
   (unless (terminal-ui-boot-divert-event ui event)
     (local-step-effort view -1)))
+
+(defvar *local-welcome-configuration* nil)
+(defvar *local-welcome-effort* nil)
+
+(defun local-welcome-view (next screen configuration banner &rest arguments)
+  (let ((*local-welcome-configuration* configuration)
+        (*local-welcome-effort* nil))
+    (let ((request (apply next screen configuration banner arguments)))
+      ;; A blank Enter can open a channel without an initial message.
+      (when (and *local-welcome-effort* (eq (first request) :switch)
+                 (getf (rest request) :new-p) (not (getf (rest request) :session-id)))
+        (setf (getf (rest request) :initial-input)
+              (list* :local-effort *local-welcome-effort* (getf (rest request) :initial-input))))
+      request)))
+
+(defun local-step-welcome-effort (ui step)
+  (let ((configuration *local-welcome-configuration*))
+    (when (and configuration (configuration-model-selected-p configuration))
+      (let* ((default (config :reasoning-effort configuration))
+             (current (or *local-welcome-effort* default))
+             (options (configuration/reasoning-efforts-for
+                       (config :model configuration) (config :model-provider configuration)))
+             (effort (local-next-effort options current step)))
+        (when (and effort (not (equal effort current)))
+          (setf *local-welcome-effort* (unless (equal effort default) effort))
+          (let ((status (configuration-status-state configuration nil)))
+            (setf (getf status :effort) effort)
+            (terminal-ui-set-idle-status-details ui (terminal-status-details status))))))))
+
+(defmethod terminal-ui-dispatch-event ((ui terminal-ui) (port welcome-input-port) (event (eql :effort-up)))
+  (unless (terminal-ui-boot-divert-event ui event)
+    (local-step-welcome-effort ui 1)))
+
+(defmethod terminal-ui-dispatch-event ((ui terminal-ui) (port welcome-input-port) (event (eql :effort-down)))
+  (unless (terminal-ui-boot-divert-event ui event)
+    (local-step-welcome-effort ui -1)))
+
+(defun local-submit-initial-input (next view input)
+  ;; Apply to the new channel's own configuration before admitting its first turn.
+  (when-let ((effort (getf input :local-effort)))
+    (handler-case (local-set-effort view effort)
+      ((or autolith-error world-protocol-error) (condition)
+        (when (getf input :action)
+          (terminal-ui-set-input (channel-view-ui view) (getf input :payload)))
+        (channel-view/failure view condition)
+        (return-from local-submit-initial-input nil)))
+    (unless (getf input :action)
+      (return-from local-submit-initial-input nil)))
+  (funcall next view input))
+
+(dolist (hook '((welcome-view-run . local-welcome-view)
+                (channel-view/submit-initial-input . local-submit-initial-input)))
+  (sb-int:unencapsulate (car hook) :local-welcome-effort)
+  (sb-int:encapsulate (car hook) :local-welcome-effort (cdr hook)))
 
 (setkey :effort-up '("Shift-Up" . "Raise reasoning effort.")
         :effort-down '("Shift-Down" . "Lower reasoning effort."))
