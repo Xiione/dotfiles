@@ -104,11 +104,14 @@ local function register_autolith_keys()
 				)
 			end
 
-			-- Zellij folds Ctrl-J CSI-u into LF, which Autolith reads as Enter.
-			-- The xterm modifyOtherKeys form survives the embedded client.
+			-- Zellij folds CSI-u Ctrl-J into LF and Shift-Enter into CR.
+			-- The xterm modifyOtherKeys forms survive the embedded client.
 			vim.keymap.set("t", "<C-j>", function()
 				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[27;5;106~")
 			end, { buffer = event.buf, desc = "Forward Ctrl-J to Autolith" })
+			vim.keymap.set("t", "<S-CR>", function()
+				vim.api.nvim_chan_send(vim.bo[event.buf].channel, "\27[27;2;13~")
+			end, { buffer = event.buf, desc = "Forward Shift-Enter to Autolith" })
 		end,
 	})
 end
