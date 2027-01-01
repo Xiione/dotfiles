@@ -124,18 +124,6 @@ return {
 			return sidebars.sidebar_types_set[vim.bo[buf].filetype] == true
 		end
 
-		local function show_active_sidebar_mode()
-			if not is_sidebar_statusline() then
-				return false
-			end
-
-			local win = statusline_window()
-			local buf = vim.api.nvim_win_get_buf(win)
-			return vim.bo[buf].filetype ~= "sidekick_terminal"
-				or vim.api.nvim_get_mode().mode == "t"
-				or not vim.w[win].sidekick_resuming_terminal
-		end
-
 		local function is_regular_statusline()
 			return not is_sidebar_statusline()
 		end
@@ -298,7 +286,7 @@ return {
 			sections = {
 				lualine_a = {
 					{ "mode", cond = is_regular_statusline, padding = 1 },
-					{ "mode", cond = show_active_sidebar_mode, color = sidebar_statusline_color, padding = 1 },
+					{ "mode", cond = is_sidebar_statusline, color = sidebar_statusline_color, padding = 1 },
 				},
 				lualine_b = { diagnostics },
 				lualine_c = {
