@@ -174,7 +174,7 @@ local settings: OmniWMSettings = {
         edgeNavigationInterval = 1.5,
         followsMouse = false,
         followsMouseOnlyFullyVisible = false,
-        followsWindowToMonitor = false,
+        followsWindowToMonitor = true,
         lockModifier = "off",
         moveCrossesMonitorAtEdge = true,
         moveMouseToFocusedWindow = false,
@@ -264,6 +264,8 @@ local settings: OmniWMSettings = {
             "app.zen-browser.zen",
         },
         rehideIntervalSeconds = 5,
+        nativeMenuBundleIDs = {
+        },
     },
     hotkeys = {
         {
@@ -1441,10 +1443,12 @@ local settings: OmniWMSettings = {
     },
     statusMenu = {
         hiddenControls = {
+            "hiddenBarEnabled",
             "preventSleepEnabled",
         },
         hiddenMenuItems = {
             "advanced",
+            "community",
             "diagnostics",
             "helpLinks",
             "hiddenIcons",
